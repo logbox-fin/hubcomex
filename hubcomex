@@ -1,0 +1,198 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>HUB COMEX · Teste de Conexão / 连接测试</title>
+<style>
+  * { box-sizing: border-box; }
+  body { margin: 0; font-family: -apple-system, "Segoe UI", "PingFang SC", "Microsoft YaHei", Arial, sans-serif; background: #f4f5f7; color: #1d2433; }
+  .wrap { max-width: 720px; margin: 0 auto; padding: 20px 16px 60px; }
+  h1 { font-size: 22px; margin: 0 0 4px; }
+  .sub { color: #5b6578; font-size: 14px; margin-bottom: 20px; }
+  .card { background: #fff; border-radius: 12px; padding: 18px; margin-bottom: 16px; box-shadow: 0 1px 3px rgba(0,0,0,.06); }
+  label { display: block; font-size: 13px; font-weight: 600; margin: 10px 0 6px; }
+  input, select { width: 100%; padding: 11px 12px; font-size: 16px; border: 1px solid #ccd2dd; border-radius: 8px; background: #fff; }
+  button { width: 100%; padding: 14px; font-size: 16px; font-weight: 700; border: 0; border-radius: 10px; background: #1f5eff; color: #fff; cursor: pointer; margin-top: 14px; }
+  button:disabled { background: #9aa8c7; cursor: wait; }
+  button.sec { background: #e8ecf4; color: #1d2433; }
+  .row { display: flex; align-items: center; gap: 10px; margin-top: 12px; font-size: 14px; }
+  .row input[type=checkbox] { width: 20px; height: 20px; }
+  table { width: 100%; border-collapse: collapse; font-size: 13px; }
+  th, td { text-align: left; padding: 8px 6px; border-bottom: 1px solid #eef0f4; }
+  th { color: #5b6578; font-weight: 600; }
+  .ok { color: #0f8a4b; font-weight: 700; }
+  .fail { color: #c62828; font-weight: 700; }
+  .muted { color: #8a93a6; font-size: 12px; }
+  .status { font-size: 14px; margin-top: 10px; min-height: 20px; }
+  h2 { font-size: 16px; margin: 0 0 10px; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>HUB COMEX · Teste de Conexão</h1>
+  <div class="sub">连接测试 · Abra esta página algumas vezes por dia, em horários diferentes. / 请每天在不同时间打开此页面几次。</div>
+
+  <div class="card">
+    <label>Seu nome / 您的名字</label>
+    <input id="nome" placeholder="Ex: Yongxing">
+    <label>Onde você está? / 您在哪里？</label>
+    <select id="pais">
+      <option value="">— escolha / 请选择 —</option>
+      <option value="china">China / 中国</option>
+      <option value="brasil">Brasil / 巴西</option>
+    </select>
+    <button id="btn">Testar agora / 立即测试</button>
+    <div class="row">
+      <input type="checkbox" id="auto">
+      <label for="auto" style="margin:0;font-weight:400">Testar sozinho a cada 5 min enquanto a página estiver aberta / 页面打开时每5分钟自动测试</label>
+    </div>
+    <div class="status" id="status"></div>
+    <div class="muted" id="fila"></div>
+  </div>
+
+  <div class="card">
+    <h2>Último teste / 最近一次测试</h2>
+    <table id="ultimo"><tr><td class="muted">Nenhum teste ainda / 尚未测试</td></tr></table>
+  </div>
+
+  <div class="card">
+    <h2>Resumo geral / 总结</h2>
+    <button class="sec" id="btnResumo">Atualizar resumo / 刷新总结</button>
+    <div style="margin-top:12px"><table id="resumo"></table></div>
+  </div>
+</div>
+
+<script>
+// ===== Configuração =====
+const SG = {
+  nome: "Singapura (novo)",
+  url: "https://jeoknhzyjvlkmqgsbqzf.supabase.co",
+  key: "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Implb2tuaHp5anZsa21xZ3NicXpmIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTU4NjUxODAsImV4cCI6MjExMTQ0MTE4MH0.hf8Il5idWS_37QeT7sA6d9jMyJKCFHasgWcjO8Ri45Y"
+};
+const SP = {
+  nome: "São Paulo (atual)",
+  url: "https://xvecqetlptysnsjadvzb.supabase.co",
+  key: "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Inh2ZWNxZXRscHR5c25zamFkdnpiIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NzYzNjMxNTIsImV4cCI6MjA5MTkzOTE1Mn0.KQ1c30VsZc_JupmEov5a7v8T2M9dEMYaEY80o-eHZWY"
+};
+const TIMEOUT_MS = 10000;
+const FILA_KEY = "hubcomex_fila_testes";
+
+// ===== Armazenamento local (seguro) =====
+function lerLocal(k, padrao) { try { const v = localStorage.getItem(k); return v === null ? padrao : JSON.parse(v); } catch (e) { return padrao; } }
+function salvarLocal(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} }
+
+const $ = id => document.getElementById(id);
+$("nome").value = lerLocal("hubcomex_nome", "");
+$("pais").value = lerLocal("hubcomex_pais", "");
+$("nome").addEventListener("change", () => salvarLocal("hubcomex_nome", $("nome").value.trim()));
+$("pais").addEventListener("change", () => salvarLocal("hubcomex_pais", $("pais").value));
+
+function headers(p) {
+  return { "apikey": p.key, "Authorization": "Bearer " + p.key, "Content-Type": "application/json" };
+}
+
+async function medir(alvo, operacao, url, opts) {
+  const ctrl = new AbortController();
+  const t = setTimeout(() => ctrl.abort(), TIMEOUT_MS);
+  const ini = performance.now();
+  try {
+    const r = await fetch(url, Object.assign({ signal: ctrl.signal, cache: "no-store" }, opts));
+    const ms = Math.round(performance.now() - ini);
+    clearTimeout(t);
+    return { alvo, operacao, sucesso: r.ok, latencia_ms: ms, erro: r.ok ? null : ("HTTP " + r.status) };
+  } catch (e) {
+    clearTimeout(t);
+    const ms = Math.round(performance.now() - ini);
+    const erro = e.name === "AbortError" ? "timeout " + (TIMEOUT_MS / 1000) + "s" : (e.message || "erro de rede");
+    return { alvo, operacao, sucesso: false, latencia_ms: ms, erro };
+  }
+}
+
+async function rodada() {
+  const res = [];
+  res.push(await medir(SG.nome, "conexão", SG.url + "/auth/v1/health", { headers: headers(SG) }));
+  res.push(await medir(SG.nome, "ler dados", SG.url + "/rest/v1/teste_conexao?select=id&limit=1", { headers: headers(SG) }));
+  res.push(await medir(SP.nome, "conexão", SP.url + "/auth/v1/health", { headers: headers(SP) }));
+  return res;
+}
+
+async function enviarFila() {
+  const fila = lerLocal(FILA_KEY, []);
+  if (!fila.length) { $("fila").textContent = ""; return true; }
+  const r = await medir(SG.nome, "gravar", SG.url + "/rest/v1/teste_conexao", {
+    method: "POST",
+    headers: Object.assign(headers(SG), { "Prefer": "return=minimal" }),
+    body: JSON.stringify(fila)
+  });
+  if (r.sucesso) { salvarLocal(FILA_KEY, []); $("fila").textContent = ""; return true; }
+  $("fila").textContent = fila.length + " resultado(s) aguardando envio — serão enviados no próximo teste / " + fila.length + " 条结果待上传";
+  return false;
+}
+
+let rodando = false;
+async function testar() {
+  if (rodando) return;
+  const nome = $("nome").value.trim(), pais = $("pais").value;
+  if (!nome || !pais) { $("status").textContent = "Preencha nome e local / 请填写名字和地点"; return; }
+  rodando = true; $("btn").disabled = true;
+  $("status").textContent = "Testando… / 测试中…";
+  const agora = new Date().toISOString();
+  const res = await rodada();
+
+  // tabela do último teste
+  let html = "<tr><th>Servidor / 服务器</th><th>Teste</th><th>Resultado / 结果</th><th>Tempo / 时间</th></tr>";
+  res.forEach(r => {
+    html += "<tr><td>" + r.alvo + "</td><td>" + r.operacao + "</td><td class='" + (r.sucesso ? "ok'>OK" : "fail'>FALHOU / 失败") + "</td><td>" + r.latencia_ms + " ms" + (r.erro ? "<div class='muted'>" + r.erro + "</div>" : "") + "</td></tr>";
+  });
+  $("ultimo").innerHTML = html;
+
+  // guarda na fila e tenta enviar (se falhar, envia depois)
+  const fila = lerLocal(FILA_KEY, []);
+  res.forEach(r => fila.push({ testado_em: agora, pais, nome, alvo: r.alvo, operacao: r.operacao, sucesso: r.sucesso, latencia_ms: r.latencia_ms, erro: r.erro, navegador: navigator.userAgent.slice(0, 200) }));
+  salvarLocal(FILA_KEY, fila.slice(-500));
+  const enviado = await enviarFila();
+
+  $("status").textContent = "Teste concluído às " + new Date().toLocaleTimeString() + (enviado ? " — resultado salvo ✓ / 已保存" : " — sem conexão para salvar agora / 暂时无法保存");
+  rodando = false; $("btn").disabled = false;
+}
+
+async function carregarResumo() {
+  $("resumo").innerHTML = "<tr><td class='muted'>Carregando… / 加载中…</td></tr>";
+  try {
+    const ctrl = new AbortController(); const t = setTimeout(() => ctrl.abort(), TIMEOUT_MS);
+    const r = await fetch(SG.url + "/rest/v1/teste_conexao?select=pais,alvo,operacao,sucesso,latencia_ms&operacao=neq.gravar&order=id.desc&limit=5000", { headers: headers(SG), signal: ctrl.signal, cache: "no-store" });
+    clearTimeout(t);
+    if (!r.ok) throw new Error("HTTP " + r.status);
+    const dados = await r.json();
+    const g = {};
+    dados.forEach(d => {
+      const k = d.pais + "|" + d.alvo + "|" + d.operacao;
+      g[k] = g[k] || { pais: d.pais, alvo: d.alvo, op: d.operacao, n: 0, ok: 0, soma: 0 };
+      g[k].n++; if (d.sucesso) { g[k].ok++; g[k].soma += d.latencia_ms; }
+    });
+    let html = "<tr><th>Local</th><th>Servidor</th><th>Teste</th><th>Sucesso</th><th>Tempo médio</th></tr>";
+    Object.values(g).sort((a, b) => (a.pais + a.alvo).localeCompare(b.pais + b.alvo)).forEach(x => {
+      const pct = Math.round(100 * x.ok / x.n);
+      html += "<tr><td>" + x.pais + "</td><td>" + x.alvo + "</td><td>" + x.op + "</td><td class='" + (pct >= 98 ? "ok" : "fail") + "'>" + pct + "% <span class='muted'>(" + x.ok + "/" + x.n + ")</span></td><td>" + (x.ok ? Math.round(x.soma / x.ok) + " ms" : "—") + "</td></tr>";
+    });
+    $("resumo").innerHTML = Object.keys(g).length ? html : "<tr><td class='muted'>Sem dados ainda / 暂无数据</td></tr>";
+  } catch (e) {
+    $("resumo").innerHTML = "<tr><td class='fail'>Não foi possível carregar / 无法加载 (" + (e.name === "AbortError" ? "timeout" : e.message) + ")</td></tr>";
+  }
+}
+
+let timer = null;
+$("auto").addEventListener("change", () => {
+  clearInterval(timer);
+  if ($("auto").checked) { testar(); timer = setInterval(testar, 5 * 60 * 1000); }
+});
+$("btn").addEventListener("click", testar);
+$("btnResumo").addEventListener("click", carregarResumo);
+
+// ao abrir: envia pendências e, se já tem nome/local, testa direto
+enviarFila();
+if ($("nome").value && $("pais").value) testar();
+</script>
+</body>
+</html>
