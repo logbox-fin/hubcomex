@@ -3,196 +3,588 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>HUB COMEX · Teste de Conexão / 连接测试</title>
+<title>HUB COMEX</title>
 <style>
-  * { box-sizing: border-box; }
-  body { margin: 0; font-family: -apple-system, "Segoe UI", "PingFang SC", "Microsoft YaHei", Arial, sans-serif; background: #f4f5f7; color: #1d2433; }
-  .wrap { max-width: 720px; margin: 0 auto; padding: 20px 16px 60px; }
-  h1 { font-size: 22px; margin: 0 0 4px; }
-  .sub { color: #5b6578; font-size: 14px; margin-bottom: 20px; }
-  .card { background: #fff; border-radius: 12px; padding: 18px; margin-bottom: 16px; box-shadow: 0 1px 3px rgba(0,0,0,.06); }
-  label { display: block; font-size: 13px; font-weight: 600; margin: 10px 0 6px; }
-  input, select { width: 100%; padding: 11px 12px; font-size: 16px; border: 1px solid #ccd2dd; border-radius: 8px; background: #fff; }
-  button { width: 100%; padding: 14px; font-size: 16px; font-weight: 700; border: 0; border-radius: 10px; background: #1f5eff; color: #fff; cursor: pointer; margin-top: 14px; }
-  button:disabled { background: #9aa8c7; cursor: wait; }
-  button.sec { background: #e8ecf4; color: #1d2433; }
-  .row { display: flex; align-items: center; gap: 10px; margin-top: 12px; font-size: 14px; }
-  .row input[type=checkbox] { width: 20px; height: 20px; }
-  table { width: 100%; border-collapse: collapse; font-size: 13px; }
-  th, td { text-align: left; padding: 8px 6px; border-bottom: 1px solid #eef0f4; }
-  th { color: #5b6578; font-weight: 600; }
-  .ok { color: #0f8a4b; font-weight: 700; }
-  .fail { color: #c62828; font-weight: 700; }
-  .muted { color: #8a93a6; font-size: 12px; }
-  .status { font-size: 14px; margin-top: 10px; min-height: 20px; }
-  h2 { font-size: 16px; margin: 0 0 10px; }
+:root{--bg:#f3f4f7;--card:#fff;--tx:#1b2232;--mut:#6a7386;--ln:#e3e6ed;--pri:#1f5eff;--ok:#0f8a4b;--warn:#b26a00;--bad:#c62828;--chip:#eef1f7}
+*{box-sizing:border-box}
+body{margin:0;font-family:-apple-system,"Segoe UI","PingFang SC","Microsoft YaHei",Arial,sans-serif;background:var(--bg);color:var(--tx);font-size:14px}
+button,input,select,textarea{font:inherit}
+input,select,textarea{width:100%;padding:9px 10px;border:1px solid #cdd3de;border-radius:8px;background:#fff}
+textarea{min-height:64px;resize:vertical}
+button{padding:9px 14px;border:0;border-radius:8px;background:var(--pri);color:#fff;font-weight:600;cursor:pointer;white-space:nowrap}
+button.sec{background:var(--chip);color:var(--tx)}
+button.dang{background:#fde8e8;color:var(--bad)}
+button.lnk{background:none;color:var(--pri);padding:4px 6px}
+button:disabled{opacity:.55;cursor:wait}
+label{display:block;font-size:12px;font-weight:600;color:var(--mut);margin:0 0 4px}
+a{color:var(--pri)}
+.top{background:#121a2d;color:#fff;display:flex;align-items:center;gap:14px;padding:10px 18px;flex-wrap:wrap;position:sticky;top:0;z-index:10}
+.brand{font-weight:800;letter-spacing:.5px;margin-right:8px}
+.tabs{display:flex;gap:4px;flex-wrap:wrap}
+.tab{background:transparent;color:#c9d1e3;padding:8px 14px}
+.tab.on{background:#fff;color:#121a2d}
+.sp{flex:1}
+.top select{width:auto;padding:6px 8px;background:#1f2940;color:#fff;border-color:#33405d}
+.usr{font-size:13px;color:#c9d1e3}
+.wrap{max-width:1180px;margin:0 auto;padding:18px}
+.sub{display:flex;gap:6px;margin-bottom:14px}
+.sub button{background:var(--chip);color:var(--tx)}
+.sub button.on{background:var(--tx);color:#fff}
+.card{background:var(--card);border-radius:12px;padding:16px;margin-bottom:14px;box-shadow:0 1px 3px rgba(0,0,0,.05)}
+.card h3{margin:0 0 12px;font-size:15px;display:flex;align-items:center;gap:8px}
+.bar{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:14px}
+.bar input,.bar select{width:auto;min-width:180px}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:12px}
+.pc{background:#fff;border-radius:12px;padding:14px;cursor:pointer;border:1px solid transparent;box-shadow:0 1px 3px rgba(0,0,0,.05)}
+.pc:hover{border-color:var(--pri)}
+.pc .cod{font-weight:800}
+.pc .nm{color:var(--mut);margin:2px 0 8px}
+.chips{display:flex;flex-wrap:wrap;gap:5px}
+.chip{background:var(--chip);border-radius:20px;padding:3px 9px;font-size:12px}
+.chip.auto{background:#e3f5ea;color:var(--ok)}
+.chip.red{background:#fde8e8;color:var(--bad)}
+.chip.tg{cursor:pointer;border:1px solid var(--ln);background:#fff}
+.chip.tg.on{background:var(--pri);color:#fff;border-color:var(--pri)}
+.prog{height:7px;background:#e8ebf1;border-radius:5px;overflow:hidden;margin:3px 0 8px}
+.prog i{display:block;height:100%;background:var(--pri)}
+.prog.g i{background:var(--ok)}
+.mini{display:flex;justify-content:space-between;font-size:12px;color:var(--mut)}
+.row{display:grid;gap:10px;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));margin-bottom:10px}
+table{width:100%;border-collapse:collapse}
+th,td{padding:7px 6px;border-bottom:1px solid var(--ln);text-align:left;vertical-align:top}
+th{font-size:12px;color:var(--mut);font-weight:600}
+td.n,th.n{text-align:right}
+td input{padding:6px 7px}
+.tw{overflow-x:auto}
+.mut{color:var(--mut);font-size:12px}
+.ok{color:var(--ok);font-weight:700}
+.bad{color:var(--bad);font-weight:700}
+.msg{border-left:3px solid var(--ln);padding:8px 10px;margin-bottom:10px;background:#fafbfd;border-radius:0 8px 8px 0}
+.msg.pend{border-left-color:var(--warn)}
+.ans{margin-top:8px;padding:8px 10px;background:#eef6f1;border-radius:8px}
+.side{font-size:11px;font-weight:700;padding:1px 6px;border-radius:6px;background:#e8eefc;color:var(--pri)}
+.side.china{background:#fdecec;color:#b3261e}
+.head{display:flex;align-items:flex-start;gap:12px;flex-wrap:wrap}
+.head h2{margin:0;font-size:20px}
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:10px;margin-top:12px}
+.kpi{background:var(--chip);border-radius:10px;padding:10px}
+.kpi b{display:block;font-size:17px;margin-top:2px}
+.thumbs{display:flex;gap:6px;flex-wrap:wrap;margin-top:6px}
+.thumbs img{width:72px;height:72px;object-fit:cover;border-radius:8px;cursor:pointer;background:#eee}
+.banner{background:#fff4e0;color:#7a4a00;padding:8px 12px;border-radius:8px;margin-bottom:12px;font-size:13px}
+.toast{position:fixed;bottom:18px;left:50%;transform:translateX(-50%);background:#121a2d;color:#fff;padding:10px 16px;border-radius:10px;z-index:99;max-width:90%;display:none}
+.toast.err{background:var(--bad)}
+.login{max-width:360px;margin:70px auto;background:#fff;border-radius:14px;padding:26px;box-shadow:0 2px 10px rgba(0,0,0,.07)}
+.login h1{margin:0 0 4px;font-size:22px}
+.login .f{margin-top:12px}
+.modal{position:fixed;inset:0;background:rgba(10,15,30,.5);display:flex;align-items:flex-start;justify-content:center;z-index:50;overflow:auto;padding:30px 12px}
+.modal .box{background:#fff;border-radius:14px;padding:20px;width:100%;max-width:900px}
+.empty{text-align:center;color:var(--mut);padding:40px 10px}
+details summary{cursor:pointer;font-weight:600}
+.right{display:flex;gap:8px;justify-content:flex-end;flex-wrap:wrap;margin-top:10px}
+.req{color:var(--bad)}
+@media(max-width:640px){.wrap{padding:10px}.top{padding:8px 10px}.bar input,.bar select{min-width:0;flex:1}}
 </style>
 </head>
 <body>
-<div class="wrap">
-  <h1>HUB COMEX · Teste de Conexão</h1>
-  <div class="sub">连接测试 · Abra esta página algumas vezes por dia, em horários diferentes. / 请每天在不同时间打开此页面几次。</div>
-
-  <div class="card">
-    <label>Seu nome / 您的名字</label>
-    <input id="nome">
-    <label>Onde você está? / 您在哪里？</label>
-    <select id="pais">
-      <option value="">— escolha / 请选择 —</option>
-      <option value="china">China / 中国</option>
-      <option value="brasil">Brasil / 巴西</option>
-    </select>
-    <button id="btn">Testar agora / 立即测试</button>
-    <div class="row">
-      <input type="checkbox" id="auto">
-      <label for="auto" style="margin:0;font-weight:400">Testar sozinho a cada 5 min enquanto a página estiver aberta / 页面打开时每5分钟自动测试</label>
-    </div>
-    <div class="status" id="status"></div>
-    <div class="muted" id="fila"></div>
-  </div>
-
-  <div class="card">
-    <h2>Último teste / 最近一次测试</h2>
-    <table id="ultimo"><tr><td class="muted">Nenhum teste ainda / 尚未测试</td></tr></table>
-  </div>
-
-  <div class="card">
-    <h2>Resumo geral / 总结</h2>
-    <button class="sec" id="btnResumo">Atualizar resumo / 刷新总结</button>
-    <div style="margin-top:12px"><table id="resumo"></table></div>
-  </div>
-</div>
+<div id="app"></div>
+<div class="toast" id="toast"></div>
 
 <script>
-// ===== Configuração =====
-const SG = {
-  nome: "Singapura (novo)",
-  url: "https://jeoknhzyjvlkmqgsbqzf.supabase.co",
-  key: "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Implb2tuaHp5anZsa21xZ3NicXpmIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTU4NjUxODAsImV4cCI6MjExMTQ0MTE4MH0.hf8Il5idWS_37QeT7sA6d9jMyJKCFHasgWcjO8Ri45Y"
+// ================== CONFIG ==================
+const SB_URL = "https://jeoknhzyjvlkmqgsbqzf.supabase.co";
+const SB_KEY = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Implb2tuaHp5anZsa21xZ3NicXpmIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTU4NjUxODAsImV4cCI6MjExMTQ0MTE4MH0.hf8Il5idWS_37QeT7sA6d9jMyJKCFHasgWcjO8Ri45Y";
+const EMAIL_DOM = "@hubcomex.app";
+const TIMEOUT = 25000;
+
+// ================== IDIOMAS ==================
+const T = {
+  login:["Entrar","Sign in","登录"], usuario:["Usuário","Username","用户名"], senha:["Senha","Password","密码"],
+  sair:["Sair","Log out","退出"], trocarSenha:["Trocar senha","Change password","修改密码"],
+  loginErro:["Usuário ou senha inválidos","Invalid username or password","用户名或密码错误"],
+  pedidos:["Pedidos","Orders","订单"], estoque:["Estoque","Stock","库存"], financeiro:["Financeiro China","China Finance","中国财务"],
+  novoPedido:["+ Novo pedido","+ New order","+ 新订单"], buscar:["Buscar pedido, fábrica, produto…","Search order, factory, product…","搜索订单、工厂、产品…"],
+  todosStatus:["Todos os status","All statuses","全部状态"], nenhumPedido:["Nenhum pedido ainda","No orders yet","暂无订单"],
+  voltar:["← Voltar","← Back","← 返回"], salvar:["Salvar","Save","保存"], cancelar:["Cancelar","Cancel","取消"], excluir:["Excluir","Delete","删除"],
+  editar:["Editar","Edit","编辑"], adicionar:["Adicionar","Add","添加"], enviar:["Enviar","Send","发送"],
+  dados:["Dados do pedido","Order details","订单信息"], nomePedido:["Nome do pedido","Order name","订单名称"], fabrica:["Fábrica","Factory","工厂"],
+  moeda:["Moeda","Currency","币种"], dataPedido:["Data do pedido","Order date","下单日期"], dataArte:["Envio da arte","Artwork sent","设计稿发送日期"],
+  previsao:["Previsão de entrega","Expected delivery","预计交货"], obs:["Observações","Notes","备注"],
+  itens:["Itens","Items","产品"], produto:["Produto","Product","产品"], sku:["SKU","SKU","SKU"], espec:["Especificação","Specification","规格"],
+  qtd:["Qtd","Qty","数量"], preco:["Preço unit.","Unit price","单价"], total:["Total","Total","总计"], recebido:["Recebido","Received","已收"], pendente:["Pendente","Pending","待收"],
+  addItem:["+ Item","+ Item","+ 产品"], editarItens:["Editar itens","Edit items","编辑产品"],
+  status:["Status","Status","状态"], statusAuto:["automático","automatic","自动"],
+  pagamentos:["Pagamentos","Payments","付款"], pago:["Pago","Paid","已付"], data:["Data","Date","日期"], pct:["%","%","%"], valor:["Valor","Amount","金额"],
+  conta:["Conta","Account","账户"], oficial:["Oficial","Official","公账"], privada:["Privada","Private","私账"], comprovante:["Comprovante","Receipt","凭证"],
+  ver:["ver","view","查看"], novoPag:["Registrar pagamento","Register payment","登记付款"], completo:["COMPLETO","COMPLETE","已付清"],
+  faltaPagar:["Falta pagar","Remaining","未付"],
+  novaPrev:["Nova previsão","New expected date","新的预计日期"], justificativa:["Justificativa do atraso","Reason for delay","延迟原因"],
+  justObrig:["Data mais tarde: a justificativa é obrigatória","Later date: reason is required","日期推迟：必须填写原因"],
+  histPrev:["Histórico de previsões","Date history","日期记录"], alterar:["Alterar","Change","修改"],
+  recebimento:["Recebimento","Receiving","收货"], registrarReceb:["Registrar recebimento","Register receipt","登记收货"],
+  receberTudo:["Preencher tudo pendente","Fill all pending","全部待收"], qtdChegou:["Qtd que chegou","Qty arrived","到货数量"],
+  fotos:["Fotos da embalagem/produto (opcional)","Package/product photos (optional)","包装/产品照片（可选）"],
+  recebimentos:["Recebimentos anteriores","Previous receipts","收货记录"], tudoRecebido:["Tudo recebido ✓","All received ✓","已全部收货 ✓"],
+  perguntas:["Perguntas e respostas","Questions & answers","问题与回复"], novaPergunta:["Nova pergunta…","New question…","新问题…"],
+  responder:["Responder","Reply","回复"], resposta:["Resposta…","Answer…","回复…"], aguardandoResp:["aguardando resposta","awaiting answer","等待回复"],
+  historico:["Histórico de alterações","Change log","修改记录"],
+  pergPend:["pergunta(s) pendente(s)","pending question(s)","个待回复问题"], atrasado:["ATRASADO","LATE","已延迟"],
+  carregando:["Carregando…","Loading…","加载中…"], salvo:["Salvo ✓","Saved ✓","已保存 ✓"],
+  offline:["Sem conexão — mostrando dados salvos de","Offline — showing data saved at","无网络 — 显示保存的数据，时间："],
+  erroRede:["Falha de conexão. Tente de novo.","Connection failed. Try again.","连接失败，请重试。"],
+  confirmaExcluir:["Tem certeza que quer excluir?","Are you sure you want to delete?","确定要删除吗？"],
+  excluirPedido:["Excluir pedido","Delete order","删除订单"], criarPedido:["Criar pedido","Create order","创建订单"],
+  qtdMaior:["Quantidade maior que o pendente em:","Quantity above pending for:","数量超过待收："], semItens:["Informe pelo menos um item","Enter at least one item","请至少填写一个产品"],
+  proxEtapa:["Esta tela será construída na próxima etapa. Abaixo, os lançamentos que já entraram automaticamente.","This screen comes in the next stage. Below are entries already created automatically.","此页面将在下一阶段完成。以下为已自动生成的记录。"],
+  saldo:["Saldo","Balance","余额"], entrada:["Entrada","In","收入"], saida:["Saída","Out","支出"], empresa:["Empresa","Company","公司"], descricao:["Descrição","Description","说明"],
+  novaSenha:["Nova senha (mín. 6)","New password (min. 6)","新密码（至少6位）"], senhaOk:["Senha alterada ✓","Password changed ✓","密码已修改 ✓"],
+  atualizar:["Atualizar","Refresh","刷新"], porcentagemPaga:["pago","paid","已付"], porcentagemRec:["recebido","received","已收"],
+  semPrev:["sem previsão","no date","无日期"], autor:["Quem","Who","操作人"], acao:["Ação","Action","操作"],
+  st_aguardando_conf_brasil:["Aguardando confirmação Brasil","Awaiting Brazil confirmation","等待巴西确认"],
+  st_aguardando_conf_china:["Aguardando confirmação China","Awaiting China confirmation","等待中国确认"],
+  st_aguardando_deposito:["Aguardando depósito","Awaiting deposit","等待定金"],
+  st_aguardando_embalagem:["Aguardando embalagem","Awaiting packaging","等待包装"],
+  st_fabricando:["Fabricando","In production","生产中"],
+  st_aguardando_pag_balanco:["Aguardando pagamento balanço","Awaiting balance payment","等待尾款"],
+  st_a_caminho:["A caminho","On the way","运输中"],
+  st_recebimento_parcial:["Recebimento parcial","Partially received","部分到货"],
+  st_em_estoque:["Em estoque","In stock","已入库"],
+  ac_INSERT:["criou","created","创建"], ac_UPDATE:["alterou","updated","修改"], ac_DELETE:["excluiu","deleted","删除"],
+  tb_pedidos:["pedido","order","订单"], tb_pedido_itens:["item","item","产品"], tb_pedido_pagamentos:["pagamento","payment","付款"],
+  tb_pedido_perguntas:["pergunta","question","问题"], tb_pedido_previsoes:["previsão","date","日期"], tb_recebimentos:["recebimento","receipt","收货"], tb_fin_lancamentos:["lançamento","entry","记录"]
 };
-const SP = {
-  nome: "São Paulo (atual)",
-  url: "https://xvecqetlptysnsjadvzb.supabase.co",
-  key: "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Inh2ZWNxZXRscHR5c25zamFkdnpiIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NzYzNjMxNTIsImV4cCI6MjA5MTkzOTE1Mn0.KQ1c30VsZc_JupmEov5a7v8T2M9dEMYaEY80o-eHZWY"
-};
-const TIMEOUT_MS = 10000;
-const FILA_KEY = "hubcomex_fila_testes";
+const LANGS = {pt:0,en:1,zh:2};
+const LOCALE = {pt:"pt-BR",en:"en-US",zh:"zh-CN"};
+const STATUS_MANUAL = ["aguardando_conf_brasil","aguardando_conf_china","aguardando_deposito","aguardando_embalagem","fabricando","aguardando_pag_balanco","a_caminho"];
+const STATUS_AUTO = ["recebimento_parcial","em_estoque"];
 
-// ===== Armazenamento local (seguro) =====
-function lerLocal(k, padrao) { try { const v = localStorage.getItem(k); return v === null ? padrao : JSON.parse(v); } catch (e) { return padrao; } }
-function salvarLocal(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} }
+// ================== UTIL ==================
+function ls(k,d){try{const v=localStorage.getItem(k);return v===null?d:JSON.parse(v)}catch(e){return d}}
+function lsSet(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}
+function lsDel(k){try{localStorage.removeItem(k)}catch(e){}}
+let lang = ls("hc_lang","pt"); if(!(lang in LANGS)) lang="pt";
+const t = k => (T[k]||[k])[LANGS[lang]] || T[k][0];
+const esc = s => String(s==null?"":s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const num = v => { const n = parseFloat(String(v).replace(",",".")); return isNaN(n)?0:n; };
+const r2 = v => Math.round(v*100)/100;
+function money(v,m){return (m==="USD"?"US$ ":"¥ ")+Number(v||0).toLocaleString(LOCALE[lang],{minimumFractionDigits:2,maximumFractionDigits:2})}
+function qty(v){return Number(v||0).toLocaleString(LOCALE[lang],{maximumFractionDigits:2})}
+function fdate(d){if(!d)return "—";const [y,m,dd]=String(d).slice(0,10).split("-");return lang==="pt"?`${dd}/${m}/${y}`:`${y}-${m}-${dd}`}
+function fdt(d){if(!d)return "";return new Date(d).toLocaleString(LOCALE[lang],{dateStyle:"short",timeStyle:"short"})}
+function hoje(){const d=new Date();return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0")}
+let toastT; function toast(m,err){const e=document.getElementById("toast");e.textContent=m;e.className="toast"+(err?" err":"");e.style.display="block";clearTimeout(toastT);toastT=setTimeout(()=>e.style.display="none",err?5000:2200)}
+const $ = s => document.querySelector(s);
 
-const $ = id => document.getElementById(id);
-$("nome").value = lerLocal("hubcomex_nome", "");
-$("pais").value = lerLocal("hubcomex_pais", "");
-$("nome").addEventListener("change", () => salvarLocal("hubcomex_nome", $("nome").value.trim()));
-$("pais").addEventListener("change", () => salvarLocal("hubcomex_pais", $("pais").value));
-
-function headers(p) {
-  return { "apikey": p.key, "Authorization": "Bearer " + p.key, "Content-Type": "application/json" };
+// ================== API ==================
+let sess = ls("hc_sess",null);
+async function fetchT(url,opts,tries){
+  tries = tries==null?1:tries;
+  const c=new AbortController(); const to=setTimeout(()=>c.abort(),TIMEOUT);
+  try{ const r=await fetch(url,Object.assign({signal:c.signal,cache:"no-store"},opts)); clearTimeout(to); return r; }
+  catch(e){ clearTimeout(to); if(tries>0){ await new Promise(r=>setTimeout(r,1200)); return fetchT(url,opts,tries-1);} const er=new Error(t("erroRede")); er.rede=true; throw er; }
+}
+async function garantirSessao(){
+  if(!sess) throw new Error("no-session");
+  if(sess.expires_at - 60 > Date.now()/1000) return;
+  const r = await fetchT(SB_URL+"/auth/v1/token?grant_type=refresh_token",{method:"POST",headers:{apikey:SB_KEY,"Content-Type":"application/json"},body:JSON.stringify({refresh_token:sess.refresh_token})});
+  if(!r.ok){ sess=null; lsDel("hc_sess"); render(); throw new Error("no-session"); }
+  salvarSessao(await r.json());
+}
+function salvarSessao(j){ sess={access_token:j.access_token,refresh_token:j.refresh_token,expires_at:j.expires_at||(Date.now()/1000+j.expires_in),user_id:j.user.id,usuario:(j.user.user_metadata||{}).usuario||j.user.email.split("@")[0]}; lsSet("hc_sess",sess); }
+async function api(path,opts){
+  opts=opts||{}; await garantirSessao();
+  const h={apikey:SB_KEY,Authorization:"Bearer "+sess.access_token,"Content-Type":"application/json"};
+  if(opts.prefer) h.Prefer=opts.prefer;
+  const r=await fetchT(SB_URL+"/rest/v1/"+path,{method:opts.method||"GET",headers:h,body:opts.body!==undefined?JSON.stringify(opts.body):undefined});
+  const txt=await r.text(); let j=null; try{j=txt?JSON.parse(txt):null}catch(e){}
+  if(!r.ok){ throw new Error(traduzErro((j&&(j.message||j.msg))||("HTTP "+r.status))); }
+  return j;
+}
+const rpc=(fn,args)=>api("rpc/"+fn,{method:"POST",body:args});
+function traduzErro(m){
+  if(m.includes("JUSTIFICATIVA_OBRIGATORIA")) return t("justObrig");
+  if(m.includes("QTD_MAIOR_QUE_PENDENTE")) return t("qtdMaior")+" "+m.split(":").slice(1).join(":");
+  if(m.includes("SEM_ITENS")) return t("semItens");
+  return m;
+}
+async function upload(file,pasta){
+  await garantirSessao();
+  const f = await comprimir(file);
+  const nome = (f.name||"arquivo").normalize("NFD").replace(/[^\w.\-]/g,"_").slice(-60);
+  const path = pasta+"/"+Date.now()+"_"+Math.random().toString(36).slice(2,6)+"_"+nome;
+  const r = await fetchT(SB_URL+"/storage/v1/object/arquivos/"+path,{method:"POST",headers:{apikey:SB_KEY,Authorization:"Bearer "+sess.access_token,"Content-Type":f.type||"application/octet-stream","x-upsert":"false"},body:f},0);
+  if(!r.ok) throw new Error("Upload: "+(await r.text()).slice(0,150));
+  return path;
+}
+async function linkArquivo(path){
+  await garantirSessao();
+  const r = await fetchT(SB_URL+"/storage/v1/object/sign/arquivos/"+path,{method:"POST",headers:{apikey:SB_KEY,Authorization:"Bearer "+sess.access_token,"Content-Type":"application/json"},body:JSON.stringify({expiresIn:3600})});
+  if(!r.ok) throw new Error("Link");
+  const j=await r.json(); return SB_URL+"/storage/v1"+j.signedURL;
+}
+function comprimir(file){
+  return new Promise(res=>{
+    if(!file.type||!file.type.startsWith("image/")||file.type==="image/gif") return res(file);
+    const img=new Image(); const u=URL.createObjectURL(file);
+    img.onload=()=>{ const max=1600; let w=img.width,h=img.height; if(w>max||h>max){const k=max/Math.max(w,h);w=Math.round(w*k);h=Math.round(h*k);}
+      const c=document.createElement("canvas"); c.width=w;c.height=h; c.getContext("2d").drawImage(img,0,0,w,h); URL.revokeObjectURL(u);
+      c.toBlob(b=>{ if(!b||b.size>=file.size) return res(file); const nf=new File([b],file.name.replace(/\.\w+$/,"")+".jpg",{type:"image/jpeg"}); res(nf); },"image/jpeg",0.72); };
+    img.onerror=()=>{URL.revokeObjectURL(u);res(file)};
+    img.src=u;
+  });
 }
 
-async function medir(alvo, operacao, url, opts) {
-  const ctrl = new AbortController();
-  const t = setTimeout(() => ctrl.abort(), TIMEOUT_MS);
-  const ini = performance.now();
-  try {
-    const r = await fetch(url, Object.assign({ signal: ctrl.signal, cache: "no-store" }, opts));
-    const ms = Math.round(performance.now() - ini);
-    clearTimeout(t);
-    return { alvo, operacao, sucesso: r.ok, latencia_ms: ms, erro: r.ok ? null : ("HTTP " + r.status) };
-  } catch (e) {
-    clearTimeout(t);
-    const ms = Math.round(performance.now() - ini);
-    const erro = e.name === "AbortError" ? "timeout " + (TIMEOUT_MS / 1000) + "s" : (e.message || "erro de rede");
-    return { alvo, operacao, sucesso: false, latencia_ms: ms, erro };
+// ================== ESTADO ==================
+const S = { aba: ls("hc_aba","BAZZI"), sub:"pedidos", pedidos:[], carregadoEm:null, offline:false, busca:"", filtro:"", aberto:null, editItens:false, perfis:{}, hist:null, extra:null };
+
+async function carregarPerfis(){ try{ const p=await api("perfis?select=id,usuario,lado"); p.forEach(x=>S.perfis[x.id]=x); lsSet("hc_perfis",S.perfis);}catch(e){ S.perfis=ls("hc_perfis",{}); } }
+const quem = id => (S.perfis[id]||{}).usuario || "?";
+const ladoDe = id => (S.perfis[id]||{}).lado || "";
+
+const SEL_PEDIDO = "*,pedido_itens(*),pedido_pagamentos(*),pedido_perguntas(*),pedido_previsoes(*),recebimentos(*,recebimento_itens(*),recebimento_fotos(*))";
+async function carregarPedidos(){
+  const chave="hc_cache_"+S.aba;
+  try{
+    const d=await api("pedidos?empresa=eq."+S.aba+"&select="+encodeURIComponent(SEL_PEDIDO)+"&order=id.desc");
+    S.pedidos=d; S.carregadoEm=new Date().toISOString(); S.offline=false; lsSet(chave,{d,em:S.carregadoEm});
+  }catch(e){
+    if(e.message==="no-session") return;
+    const c=ls(chave,null); if(c){S.pedidos=c.d;S.carregadoEm=c.em;S.offline=true;} else { S.pedidos=[]; S.offline=true; }
+    toast(e.message,true);
   }
 }
-
-async function rodada() {
-  const res = [];
-  res.push(await medir(SG.nome, "conexão", SG.url + "/auth/v1/health", { headers: headers(SG) }));
-  res.push(await medir(SG.nome, "ler dados", SG.url + "/rest/v1/teste_conexao?select=id&limit=1", { headers: headers(SG) }));
-  res.push(await medir(SP.nome, "conexão", SP.url + "/auth/v1/health", { headers: headers(SP) }));
-  return res;
+async function recarregarPedido(id){
+  const d=await api("pedidos?id=eq."+id+"&select="+encodeURIComponent(SEL_PEDIDO));
+  const i=S.pedidos.findIndex(p=>p.id===id);
+  if(d[0]){ if(i>=0) S.pedidos[i]=d[0]; else S.pedidos.unshift(d[0]); } else if(i>=0) S.pedidos.splice(i,1);
+  lsSet("hc_cache_"+S.aba,{d:S.pedidos,em:new Date().toISOString()});
 }
 
-async function enviarFila() {
-  const fila = lerLocal(FILA_KEY, []);
-  if (!fila.length) { $("fila").textContent = ""; return true; }
-  const r = await medir(SG.nome, "gravar", SG.url + "/rest/v1/teste_conexao", {
-    method: "POST",
-    headers: Object.assign(headers(SG), { "Prefer": "return=minimal" }),
-    body: JSON.stringify(fila)
+// ================== CÁLCULOS ==================
+function calc(p){
+  const itens=(p.pedido_itens||[]).slice().sort((a,b)=>a.ordem-b.ordem||a.id-b.id);
+  const rec={}; (p.recebimentos||[]).forEach(r=>(r.recebimento_itens||[]).forEach(ri=>rec[ri.item_id]=(rec[ri.item_id]||0)+num(ri.quantidade)));
+  const total=r2(itens.reduce((s,i)=>s+num(i.quantidade)*num(i.preco_unit),0));
+  const pago=r2((p.pedido_pagamentos||[]).reduce((s,x)=>s+num(x.valor),0));
+  const qT=itens.reduce((s,i)=>s+num(i.quantidade),0), qR=itens.reduce((s,i)=>s+Math.min(rec[i.id]||0,num(i.quantidade)),0);
+  const auto=[]; if(qR>0 && qT>0){ auto.push(qR>=qT?"em_estoque":"recebimento_parcial"); }
+  const pend=(p.pedido_perguntas||[]).filter(q=>!q.resposta).length;
+  const atrasado = p.previsao_entrega && p.previsao_entrega < hoje() && !(qT>0 && qR>=qT);
+  return {itens,rec,total,pago,pctPago:total>0?Math.min(100,pago/total*100):0,pctRec:qT>0?qR/qT*100:0,auto,pend,atrasado,completo:qT>0&&qR>=qT};
+}
+
+// ================== RENDER ==================
+function render(){
+  document.documentElement.lang = lang==="zh"?"zh-CN":lang==="en"?"en":"pt-BR";
+  const app=document.getElementById("app");
+  if(!sess){ app.innerHTML=telaLogin(); return; }
+  let corpo="";
+  if(S.aba==="FIN") corpo=telaFinanceiro();
+  else if(S.sub==="estoque") corpo=telaEstoque();
+  else if(S.aberto) corpo=telaPedido(S.pedidos.find(p=>p.id===S.aberto));
+  else corpo=telaLista();
+  app.innerHTML = topo() + `<div class="wrap">${S.aba!=="FIN"?`<div class="sub"><button data-a="sub" data-v="pedidos" class="${S.sub==="pedidos"?"on":""}">${t("pedidos")}</button><button data-a="sub" data-v="estoque" class="${S.sub==="estoque"?"on":""}">${t("estoque")}</button></div>`:""}${corpo}</div>`;
+  if(S.aberto && S.sub==="pedidos" && S.aba!=="FIN") posRenderPedido();
+}
+function seletorLang(){return `<select data-a="lang">${["pt","en","zh"].map(l=>`<option value="${l}" ${l===lang?"selected":""}>${{pt:"Português",en:"English",zh:"中文"}[l]}</option>`).join("")}</select>`}
+function topo(){
+  return `<div class="top"><span class="brand">HUB COMEX</span><div class="tabs">
+    ${["BAZZI","LOGBOX"].map(a=>`<button class="tab ${S.aba===a?"on":""}" data-a="aba" data-v="${a}">${a}</button>`).join("")}
+    <button class="tab ${S.aba==="FIN"?"on":""}" data-a="aba" data-v="FIN">${t("financeiro")}</button></div>
+    <span class="sp"></span>${seletorLang()}<span class="usr">${esc(sess.usuario)}</span>
+    <button class="sec" data-a="senha">${t("trocarSenha")}</button><button class="sec" data-a="sair">${t("sair")}</button></div>`;
+}
+function telaLogin(){
+  return `<div class="login"><div style="display:flex;justify-content:space-between;align-items:center"><h1>HUB COMEX</h1>${seletorLang().replace('<select','<select style="width:auto"')}</div>
+  <div class="mut">BAZZI · LOGBOX · Foshan</div>
+  <form id="fLogin"><div class="f"><label>${t("usuario")}</label><input name="u" autocomplete="username" autocapitalize="none" required></div>
+  <div class="f"><label>${t("senha")}</label><input name="s" type="password" autocomplete="current-password" required></div>
+  <div class="f"><button style="width:100%" id="bLogin">${t("login")}</button></div><div class="f bad" id="lErr"></div></form></div>`;
+}
+function bannerOffline(){ return S.offline && S.carregadoEm ? `<div class="banner">${t("offline")} ${fdt(S.carregadoEm)} <button class="lnk" data-a="recarregar">${t("atualizar")}</button></div>` : ""; }
+function chipsStatus(p,c){
+  return (p.status||[]).map(s=>`<span class="chip">${esc(t("st_"+s))}</span>`).join("") + c.auto.map(s=>`<span class="chip auto">${t("st_"+s)}</span>`).join("")
+    + (c.atrasado?`<span class="chip red">${t("atrasado")}</span>`:"") + (c.pend?`<span class="chip red">${c.pend} ${t("pergPend")}</span>`:"");
+}
+function telaLista(){
+  const b=S.busca.trim().toLowerCase();
+  const lista=S.pedidos.filter(p=>{
+    const c=calc(p);
+    if(S.filtro){ const all=(p.status||[]).concat(c.auto); if(S.filtro==="_atrasado"){ if(!c.atrasado) return false; } else if(S.filtro==="_pergunta"){ if(!c.pend) return false; } else if(!all.includes(S.filtro)) return false; }
+    if(!b) return true;
+    const txt=[p.codigo,p.nome_pedido,p.fabrica,p.observacoes].concat((p.pedido_itens||[]).map(i=>i.produto+" "+(i.sku||"")+" "+(i.especificacao||""))).join(" ").toLowerCase();
+    return txt.includes(b);
   });
-  if (r.sucesso) { salvarLocal(FILA_KEY, []); $("fila").textContent = ""; return true; }
-  $("fila").textContent = fila.length + " resultado(s) aguardando envio — serão enviados no próximo teste / " + fila.length + " 条结果待上传";
-  return false;
+  return bannerOffline()+`<div class="bar"><input id="busca" placeholder="${t("buscar")}" value="${esc(S.busca)}">
+    <select data-a="filtro"><option value="">${t("todosStatus")}</option>${STATUS_MANUAL.concat(STATUS_AUTO).map(s=>`<option value="${s}" ${S.filtro===s?"selected":""}>${t("st_"+s)}</option>`).join("")}
+    <option value="_atrasado" ${S.filtro==="_atrasado"?"selected":""}>${t("atrasado")}</option><option value="_pergunta" ${S.filtro==="_pergunta"?"selected":""}>${t("pergPend")}</option></select>
+    <button class="sec" data-a="recarregar">${t("atualizar")}</button><span class="sp"></span><button data-a="novo">${t("novoPedido")}</button></div>
+    ${lista.length?`<div class="grid">${lista.map(cardPedido).join("")}</div>`:`<div class="empty">${S.carregadoEm?t("nenhumPedido"):t("carregando")}</div>`}`;
+}
+function cardPedido(p){
+  const c=calc(p);
+  return `<div class="pc" data-a="abrir" data-v="${p.id}"><div class="mini"><span class="cod" style="color:var(--tx);font-size:15px">${esc(p.codigo)}</span><span>${fdate(p.data_pedido)}</span></div>
+  <div class="nm">${esc(p.nome_pedido||"—")}${p.fabrica?" · "+esc(p.fabrica):""}</div>
+  <div class="mini"><span>${money(c.total,p.moeda)}</span><span>${t("previsao")}: <b style="color:${c.atrasado?"var(--bad)":"var(--tx)"}">${fdate(p.previsao_entrega)}</b></span></div>
+  <div class="mini" style="margin-top:6px"><span>${Math.round(c.pctPago)}% ${t("porcentagemPaga")}</span></div><div class="prog"><i style="width:${c.pctPago}%"></i></div>
+  <div class="mini"><span>${Math.round(c.pctRec)}% ${t("porcentagemRec")}</span></div><div class="prog g"><i style="width:${c.pctRec}%"></i></div>
+  <div class="chips">${chipsStatus(p,c)}</div></div>`;
 }
 
-let rodando = false;
-async function testar() {
-  if (rodando) return;
-  const nome = $("nome").value.trim(), pais = $("pais").value;
-  if (!nome || !pais) { $("status").textContent = "Preencha nome e local / 请填写名字和地点"; return; }
-  rodando = true; $("btn").disabled = true;
-  $("status").textContent = "Testando… / 测试中…";
-  const agora = new Date().toISOString();
-  const res = await rodada();
-
-  // tabela do último teste
-  let html = "<tr><th>Servidor / 服务器</th><th>Teste</th><th>Resultado / 结果</th><th>Tempo / 时间</th></tr>";
-  res.forEach(r => {
-    html += "<tr><td>" + r.alvo + "</td><td>" + r.operacao + "</td><td class='" + (r.sucesso ? "ok'>OK" : "fail'>FALHOU / 失败") + "</td><td>" + r.latencia_ms + " ms" + (r.erro ? "<div class='muted'>" + r.erro + "</div>" : "") + "</td></tr>";
-  });
-  $("ultimo").innerHTML = html;
-
-  // guarda na fila e tenta enviar (se falhar, envia depois)
-  const fila = lerLocal(FILA_KEY, []);
-  res.forEach(r => fila.push({ testado_em: agora, pais, nome, alvo: r.alvo, operacao: r.operacao, sucesso: r.sucesso, latencia_ms: r.latencia_ms, erro: r.erro, navegador: navigator.userAgent.slice(0, 200) }));
-  salvarLocal(FILA_KEY, fila.slice(-500));
-  const enviado = await enviarFila();
-
-  $("status").textContent = "Teste concluído às " + new Date().toLocaleTimeString() + (enviado ? " — resultado salvo ✓ / 已保存" : " — sem conexão para salvar agora / 暂时无法保存");
-  rodando = false; $("btn").disabled = false;
+// ---------- tela do pedido ----------
+function telaPedido(p){
+  if(!p) { S.aberto=null; return telaLista(); }
+  const c=calc(p);
+  return bannerOffline()+`<div class="bar"><button class="sec" data-a="voltar">${t("voltar")}</button><button class="sec" data-a="recarregar">${t("atualizar")}</button></div>
+  <div class="card"><div class="head"><div><h2>${esc(p.codigo)} · ${esc(p.nome_pedido||"—")}</h2><div class="mut">${esc(p.empresa)}${p.fabrica?" · "+esc(p.fabrica):""} · ${p.moeda}</div></div></div>
+   <div class="chips" style="margin-top:10px">${chipsStatus(p,c)}</div>
+   <div class="kpis"><div class="kpi">${t("total")}<b>${money(c.total,p.moeda)}</b></div>
+   <div class="kpi">${t("pago")} (${Math.round(c.pctPago)}%)<b>${money(c.pago,p.moeda)}</b></div>
+   <div class="kpi">${t("faltaPagar")}<b>${money(Math.max(0,c.total-c.pago),p.moeda)}</b></div>
+   <div class="kpi">${t("recebido")}<b>${Math.round(c.pctRec)}%</b></div>
+   <div class="kpi">${t("previsao")}<b style="color:${c.atrasado?"var(--bad)":"inherit"}">${fdate(p.previsao_entrega)}</b></div></div></div>
+  ${secDados(p)}${secStatus(p)}${secItens(p,c)}${secPagamentos(p,c)}${secPrevisao(p)}${secRecebimento(p,c)}${secPerguntas(p)}${secHistorico(p)}
+  <div class="right"><button class="dang" data-a="delPedido">${t("excluirPedido")}</button></div>`;
 }
-
-async function carregarResumo() {
-  $("resumo").innerHTML = "<tr><td class='muted'>Carregando… / 加载中…</td></tr>";
-  try {
-    const ctrl = new AbortController(); const t = setTimeout(() => ctrl.abort(), TIMEOUT_MS);
-    const r = await fetch(SG.url + "/rest/v1/teste_conexao?select=pais,alvo,operacao,sucesso,latencia_ms&operacao=neq.gravar&order=id.desc&limit=5000", { headers: headers(SG), signal: ctrl.signal, cache: "no-store" });
-    clearTimeout(t);
-    if (!r.ok) throw new Error("HTTP " + r.status);
-    const dados = await r.json();
-    const g = {};
-    dados.forEach(d => {
-      const k = d.pais + "|" + d.alvo + "|" + d.operacao;
-      g[k] = g[k] || { pais: d.pais, alvo: d.alvo, op: d.operacao, n: 0, ok: 0, soma: 0 };
-      g[k].n++; if (d.sucesso) { g[k].ok++; g[k].soma += d.latencia_ms; }
-    });
-    let html = "<tr><th>Local</th><th>Servidor</th><th>Teste</th><th>Sucesso</th><th>Tempo médio</th></tr>";
-    Object.values(g).sort((a, b) => (a.pais + a.alvo).localeCompare(b.pais + b.alvo)).forEach(x => {
-      const pct = Math.round(100 * x.ok / x.n);
-      html += "<tr><td>" + x.pais + "</td><td>" + x.alvo + "</td><td>" + x.op + "</td><td class='" + (pct >= 98 ? "ok" : "fail") + "'>" + pct + "% <span class='muted'>(" + x.ok + "/" + x.n + ")</span></td><td>" + (x.ok ? Math.round(x.soma / x.ok) + " ms" : "—") + "</td></tr>";
-    });
-    $("resumo").innerHTML = Object.keys(g).length ? html : "<tr><td class='muted'>Sem dados ainda / 暂无数据</td></tr>";
-  } catch (e) {
-    $("resumo").innerHTML = "<tr><td class='fail'>Não foi possível carregar / 无法加载 (" + (e.name === "AbortError" ? "timeout" : e.message) + ")</td></tr>";
+function secDados(p){
+  return `<div class="card"><h3>${t("dados")}</h3><form id="fDados"><div class="row">
+   <div><label>${t("nomePedido")}</label><input name="nome_pedido" value="${esc(p.nome_pedido)}"></div>
+   <div><label>${t("fabrica")}</label><input name="fabrica" value="${esc(p.fabrica)}"></div>
+   <div><label>${t("moeda")}</label><select name="moeda"><option ${p.moeda==="RMB"?"selected":""}>RMB</option><option ${p.moeda==="USD"?"selected":""}>USD</option></select></div>
+   <div><label>${t("dataPedido")}</label><input type="date" name="data_pedido" value="${p.data_pedido||""}"></div>
+   <div><label>${t("dataArte")}</label><input type="date" name="data_arte" value="${p.data_arte||""}"></div></div>
+   <div><label>${t("obs")}</label><textarea name="observacoes">${esc(p.observacoes)}</textarea></div>
+   <div class="right"><button>${t("salvar")}</button></div></form></div>`;
+}
+function secStatus(p){
+  return `<div class="card"><h3>${t("status")}</h3><div class="chips">${STATUS_MANUAL.map(s=>`<span class="chip tg ${(p.status||[]).includes(s)?"on":""}" data-a="tgStatus" data-v="${s}">${t("st_"+s)}</span>`).join("")}</div>
+  <div class="mut" style="margin-top:8px">${t("st_recebimento_parcial")} / ${t("st_em_estoque")}: ${t("statusAuto")}</div></div>`;
+}
+function secItens(p,c){
+  if(S.editItens){
+    return `<div class="card"><h3>${t("itens")}</h3><div class="tw"><table id="tItens"><tr><th>${t("produto")}</th><th>${t("sku")}</th><th>${t("espec")}</th><th class="n">${t("qtd")}</th><th class="n">${t("preco")}</th><th></th></tr>
+      ${c.itens.map(i=>linhaItemEdit(i,c.rec[i.id]||0)).join("")}</table></div>
+      <div class="right"><button class="sec" data-a="addLinha">${t("addItem")}</button><button class="sec" data-a="cancelItens">${t("cancelar")}</button><button data-a="salvarItens">${t("salvar")}</button></div></div>`;
   }
+  return `<div class="card"><h3>${t("itens")} <span class="sp"></span><button class="sec" data-a="editItens">${t("editarItens")}</button></h3><div class="tw"><table><tr><th>${t("produto")}</th><th>${t("sku")}</th><th>${t("espec")}</th><th class="n">${t("qtd")}</th><th class="n">${t("preco")}</th><th class="n">${t("total")}</th><th class="n">${t("recebido")}</th><th class="n">${t("pendente")}</th></tr>
+   ${c.itens.map(i=>{const rc=c.rec[i.id]||0,pd=Math.max(0,num(i.quantidade)-rc);return `<tr><td>${esc(i.produto)}</td><td>${esc(i.sku)}</td><td>${esc(i.especificacao)}</td><td class="n">${qty(i.quantidade)}</td><td class="n">${money(i.preco_unit,p.moeda)}</td><td class="n">${money(num(i.quantidade)*num(i.preco_unit),p.moeda)}</td><td class="n">${qty(rc)}</td><td class="n ${pd>0?"bad":"ok"}">${qty(pd)}</td></tr>`}).join("")}
+   <tr><th colspan="5">${t("total")}</th><th class="n">${money(c.total,p.moeda)}</th><th></th><th></th></tr></table></div></div>`;
+}
+function linhaItemEdit(i,rec){
+  i=i||{};
+  return `<tr data-id="${i.id||""}" data-rec="${rec||0}"><td><input data-f="produto" value="${esc(i.produto)}"></td><td><input data-f="sku" value="${esc(i.sku)}" style="min-width:90px"></td><td><input data-f="especificacao" value="${esc(i.especificacao)}"></td>
+  <td><input data-f="quantidade" inputmode="decimal" value="${i.quantidade!=null?i.quantidade:""}" style="min-width:70px;text-align:right"></td><td><input data-f="preco_unit" inputmode="decimal" value="${i.preco_unit!=null?i.preco_unit:""}" style="min-width:80px;text-align:right"></td>
+  <td>${rec>0?`<span class="mut" title="${t("recebido")}">✓</span>`:`<button class="lnk" data-a="rmLinha">✕</button>`}</td></tr>`;
+}
+function secPagamentos(p,c){
+  const pags=(p.pedido_pagamentos||[]).slice().sort((a,b)=>(a.data>b.data?1:-1)||a.id-b.id);
+  const comp = c.total>0 && c.pago>=c.total-0.005;
+  return `<div class="card"><h3>${t("pagamentos")} ${comp?`<span class="chip auto">${t("completo")}</span>`:""}</h3>
+   <div class="mini"><span>${money(c.pago,p.moeda)} / ${money(c.total,p.moeda)}</span><span>${Math.round(c.pctPago)}%</span></div><div class="prog g"><i style="width:${c.pctPago}%"></i></div>
+   ${pags.length?`<div class="tw"><table><tr><th>${t("data")}</th><th class="n">%</th><th class="n">${t("valor")}</th><th>${t("conta")}</th><th>${t("comprovante")}</th><th>${t("autor")}</th><th></th></tr>
+   ${pags.map(x=>`<tr><td>${fdate(x.data)}</td><td class="n">${x.percentual!=null?r2(x.percentual)+"%":"—"}</td><td class="n">${money(x.valor,p.moeda)}</td><td>${t(x.conta)}</td><td>${x.comprovante_path?`<button class="lnk" data-a="arq" data-v="${esc(x.comprovante_path)}">${t("ver")}</button>`:"—"}</td><td class="mut">${esc(quem(x.criado_por))}</td><td><button class="lnk" data-a="delPag" data-v="${x.id}">✕</button></td></tr>`).join("")}</table></div>`:""}
+   ${comp?"":`<form id="fPag" style="margin-top:12px"><div class="row"><div><label>${t("data")}</label><input type="date" name="data" value="${hoje()}" required></div>
+   <div><label>%</label><input name="pct" inputmode="decimal" data-total="${c.total}"></div><div><label>${t("valor")} (${p.moeda})</label><input name="valor" inputmode="decimal" required data-total="${c.total}"></div>
+   <div><label>${t("conta")}</label><select name="conta"><option value="oficial">${t("oficial")}</option><option value="privada">${t("privada")}</option></select></div>
+   <div><label>${t("comprovante")}</label><input type="file" name="arq" accept="image/*,application/pdf"></div></div>
+   <div class="right"><button>${t("novoPag")}</button></div></form>`}</div>`;
+}
+function secPrevisao(p){
+  const hist=(p.pedido_previsoes||[]).slice().sort((a,b)=>b.id-a.id);
+  return `<div class="card"><h3>${t("previsao")}: ${fdate(p.previsao_entrega)}</h3>
+   <form id="fPrev"><div class="row"><div><label>${t("novaPrev")}</label><input type="date" name="data" required data-atual="${p.previsao_entrega||""}"></div>
+   <div id="boxJust" style="display:none;grid-column:span 2"><label>${t("justificativa")} <span class="req">*</span></label><input name="just"></div></div>
+   <div class="right"><button>${t("alterar")}</button></div></form>
+   ${hist.length?`<details style="margin-top:8px"><summary>${t("histPrev")} (${hist.length})</summary><div class="tw"><table><tr><th>${t("data")}</th><th>→</th><th>${t("justificativa")}</th><th>${t("autor")}</th></tr>
+   ${hist.map(h=>`<tr><td>${fdate(h.data_anterior)}</td><td><b class="${h.data_anterior&&h.data_nova>h.data_anterior?"bad":""}">${fdate(h.data_nova)}</b></td><td>${esc(h.justificativa||"")}</td><td class="mut">${esc(quem(h.criado_por))} · ${fdt(h.criado_em)}</td></tr>`).join("")}</table></div></details>`:""}</div>`;
+}
+function secRecebimento(p,c){
+  const recs=(p.recebimentos||[]).slice().sort((a,b)=>b.id-a.id);
+  const pend=c.itens.filter(i=>num(i.quantidade)-(c.rec[i.id]||0)>0);
+  const nomeItem={}; c.itens.forEach(i=>nomeItem[i.id]=i.produto+(i.sku?" ("+i.sku+")":""));
+  return `<div class="card"><h3>${t("recebimento")}</h3>
+   ${pend.length?`<form id="fRec"><div class="tw"><table><tr><th>${t("produto")}</th><th class="n">${t("pendente")}</th><th class="n">${t("qtdChegou")}</th></tr>
+   ${pend.map(i=>{const pd=num(i.quantidade)-(c.rec[i.id]||0);return `<tr><td>${esc(i.produto)}${i.sku?` <span class="mut">${esc(i.sku)}</span>`:""}</td><td class="n">${qty(pd)}</td><td class="n"><input data-item="${i.id}" data-pend="${pd}" inputmode="decimal" style="max-width:110px;text-align:right"></td></tr>`}).join("")}</table></div>
+   <div class="right" style="justify-content:flex-start"><button type="button" class="sec" data-a="recTudo">${t("receberTudo")}</button></div>
+   <div class="row" style="margin-top:10px"><div><label>${t("data")}</label><input type="date" name="data" value="${hoje()}"></div><div><label>${t("obs")}</label><input name="obs"></div>
+   <div><label>${t("fotos")}</label><input type="file" name="fotos" multiple accept="image/*"></div></div>
+   <div class="right"><button>${t("registrarReceb")}</button></div></form>`:(c.itens.length?`<div class="ok">${t("tudoRecebido")}</div>`:"")}
+   ${recs.length?`<h3 style="margin-top:16px">${t("recebimentos")}</h3>${recs.map(r=>`<div class="msg"><b>${fdate(r.data)}</b> <span class="mut">· ${esc(quem(r.criado_por))}</span>${r.observacao?` — ${esc(r.observacao)}`:""}
+     <div>${(r.recebimento_itens||[]).map(ri=>`${esc(nomeItem[ri.item_id]||"?")}: <b>${qty(ri.quantidade)}</b>`).join(" · ")}</div>
+     ${(r.recebimento_fotos||[]).length?`<div class="thumbs">${r.recebimento_fotos.map(f=>`<img data-foto="${esc(f.path)}" alt="">`).join("")}</div>`:""}</div>`).join("")}`:""}</div>`;
+}
+function secPerguntas(p){
+  const qs=(p.pedido_perguntas||[]).slice().sort((a,b)=>a.id-b.id);
+  const sd=l=>l?`<span class="side ${l}">${l==="china"?"China":"Brasil"}</span>`:"";
+  return `<div class="card"><h3>${t("perguntas")}</h3>
+   ${qs.map(q=>`<div class="msg ${q.resposta?"":"pend"}"><div>${sd(q.lado)} <b>${esc(quem(q.autor))}</b> <span class="mut">${fdt(q.criado_em)}</span></div><div style="white-space:pre-wrap;margin-top:4px">${esc(q.texto)}</div>
+     ${q.resposta?`<div class="ans">${sd(ladoDe(q.respondido_por))} <b>${esc(quem(q.respondido_por))}</b> <span class="mut">${fdt(q.respondido_em)}</span><div style="white-space:pre-wrap;margin-top:4px">${esc(q.resposta)}</div></div>`
+     :`<form class="fResp" data-id="${q.id}" style="margin-top:8px;display:flex;gap:6px"><input name="r" placeholder="${t("resposta")}" required><button>${t("responder")}</button></form><div class="mut">${t("aguardandoResp")}</div>`}</div>`).join("")}
+   <form id="fPerg" style="display:flex;gap:6px;margin-top:6px"><textarea name="q" placeholder="${t("novaPergunta")}" required style="min-height:44px"></textarea><button>${t("enviar")}</button></form></div>`;
+}
+function secHistorico(p){
+  return `<div class="card"><details id="dHist" ${S.hist&&S.hist.id===p.id?"open":""}><summary>${t("historico")}</summary><div id="hBox" style="margin-top:10px">${
+    S.hist&&S.hist.id===p.id ? (S.hist.rows.length?`<div class="tw"><table>${S.hist.rows.map(h=>`<tr><td class="mut" style="white-space:nowrap">${fdt(h.criado_em)}</td><td>${esc(quem(h.usuario))}</td><td>${t("ac_"+h.acao)} ${t("tb_"+h.tabela)}</td><td class="mut">${resumoHist(h)}</td></tr>`).join("")}</table></div>`:"—") : t("carregando")}</div></details></div>`;
+}
+function resumoHist(h){
+  const a=h.antes||{}, d=h.depois||{};
+  if(h.acao==="UPDATE"){ const ign=["atualizado_em"]; return Object.keys(d).filter(k=>!ign.includes(k)&&JSON.stringify(a[k])!==JSON.stringify(d[k])).map(k=>`${esc(k)}: ${esc(fmtV(a[k]))} → ${esc(fmtV(d[k]))}`).join("; "); }
+  const r=h.acao==="DELETE"?a:d; return esc([r.produto,r.valor!=null?r.valor:null,r.data_nova,r.texto,r.codigo].filter(x=>x!=null&&x!=="").join(" · ")).slice(0,140);
+}
+function fmtV(v){ if(v==null) return "—"; if(Array.isArray(v)) return v.map(s=>T["st_"+s]?t("st_"+s):s).join(", "); return String(v); }
+
+function posRenderPedido(){
+  // fotos dos recebimentos (links temporários)
+  document.querySelectorAll("img[data-foto]").forEach(async img=>{ try{ img.src=await linkArquivo(img.dataset.foto); }catch(e){} });
+  const d=$("#dHist"); if(d) d.addEventListener("toggle",async()=>{ if(d.open && !(S.hist&&S.hist.id===S.aberto)){ try{ const rows=await api("historico?pedido_id=eq."+S.aberto+"&order=id.desc&limit=150"); S.hist={id:S.aberto,rows}; render(); }catch(e){toast(e.message,true)} } });
 }
 
-let timer = null;
-$("auto").addEventListener("change", () => {
-  clearInterval(timer);
-  if ($("auto").checked) { testar(); timer = setInterval(testar, 5 * 60 * 1000); }
+// ---------- estoque (prévia) ----------
+function telaEstoque(){
+  if(!S.extra || S.extra.tipo!=="est"+S.aba){ carregarExtra(); return `<div class="empty">${t("carregando")}</div>`; }
+  const sal={}; S.extra.rows.forEach(m=>{ const k=(m.sku||"")+"|"+m.produto+"|"+(m.especificacao||""); sal[k]=sal[k]||{p:m.produto,s:m.sku,e:m.especificacao,q:0}; sal[k].q+= (m.tipo==="saida"?-1:1)*num(m.quantidade); });
+  const l=Object.values(sal).sort((a,b)=>a.p.localeCompare(b.p));
+  return `<div class="banner">${t("proxEtapa")}</div><div class="card"><div class="tw"><table><tr><th>${t("produto")}</th><th>${t("sku")}</th><th>${t("espec")}</th><th class="n">${t("saldo")}</th></tr>
+   ${l.map(x=>`<tr><td>${esc(x.p)}</td><td>${esc(x.s)}</td><td>${esc(x.e)}</td><td class="n"><b>${qty(x.q)}</b></td></tr>`).join("")||`<tr><td colspan="4" class="mut">—</td></tr>`}</table></div></div>`;
+}
+function telaFinanceiro(){
+  if(!S.extra || S.extra.tipo!=="fin"){ carregarExtra(); return `<div class="empty">${t("carregando")}</div>`; }
+  const sal={}; S.extra.rows.forEach(l=>{ const k=l.conta+"|"+l.moeda; sal[k]=(sal[k]||0)+(l.tipo==="entrada"?1:-1)*num(l.valor); });
+  const box=(c)=>`<div class="kpi">${t(c)}${["RMB","USD"].map(m=>`<b>${money(sal[c+"|"+m]||0,m)}</b>`).join("")}</div>`;
+  return `<div class="banner">${t("proxEtapa")}</div><div class="kpis" style="margin-bottom:14px">${box("oficial")}${box("privada")}</div>
+   <div class="card"><div class="tw"><table><tr><th>${t("data")}</th><th>${t("conta")}</th><th>${t("empresa")}</th><th>${t("descricao")}</th><th class="n">${t("valor")}</th><th>${t("comprovante")}</th></tr>
+   ${S.extra.rows.map(l=>`<tr><td>${fdate(l.data)}</td><td>${t(l.conta)}</td><td>${esc(l.empresa)}</td><td>${esc(l.descricao)}</td><td class="n ${l.tipo==="saida"?"bad":"ok"}">${l.tipo==="saida"?"−":"+"} ${money(l.valor,l.moeda)}</td><td>${l.comprovante_path?`<button class="lnk" data-a="arq" data-v="${esc(l.comprovante_path)}">${t("ver")}</button>`:"—"}</td></tr>`).join("")||`<tr><td colspan="6" class="mut">—</td></tr>`}</table></div></div>`;
+}
+let carregandoExtra=false;
+async function carregarExtra(){
+  if(carregandoExtra) return; carregandoExtra=true;
+  try{
+    if(S.aba==="FIN"){ const rows=await api("fin_lancamentos?order=data.desc,id.desc&limit=1000"); S.extra={tipo:"fin",rows}; }
+    else { const rows=await api("estoque_movimentos?empresa=eq."+S.aba+"&order=id.asc&limit=20000"); S.extra={tipo:"est"+S.aba,rows}; }
+  }catch(e){ toast(e.message,true); S.extra={tipo:S.aba==="FIN"?"fin":"est"+S.aba,rows:[]}; }
+  carregandoExtra=false; render();
+}
+
+// ================== MODAIS ==================
+function modal(html){ const m=document.createElement("div"); m.className="modal"; m.innerHTML=`<div class="box">${html}</div>`; m.addEventListener("click",e=>{ if(e.target===m) m.remove(); }); document.body.appendChild(m); return m; }
+function modalNovo(){
+  const m=modal(`<h3 style="margin-top:0">${t("novoPedido").replace("+ ","")} · ${S.aba}</h3><form id="fNovo"><div class="row">
+   <div><label>${t("nomePedido")}</label><input name="nome_pedido" required></div><div><label>${t("fabrica")}</label><input name="fabrica"></div>
+   <div><label>${t("moeda")}</label><select name="moeda"><option>RMB</option><option>USD</option></select></div>
+   <div><label>${t("dataPedido")}</label><input type="date" name="data_pedido" value="${hoje()}"></div><div><label>${t("dataArte")}</label><input type="date" name="data_arte"></div>
+   <div><label>${t("previsao")}</label><input type="date" name="previsao"></div></div>
+   <label>${t("itens")}</label><div class="tw"><table id="tItens"><tr><th>${t("produto")}</th><th>${t("sku")}</th><th>${t("espec")}</th><th class="n">${t("qtd")}</th><th class="n">${t("preco")}</th><th></th></tr>${linhaItemEdit()}${linhaItemEdit()}${linhaItemEdit()}</table></div>
+   <div class="right" style="justify-content:flex-start"><button type="button" class="sec" data-a="addLinha">${t("addItem")}</button></div>
+   <div><label>${t("obs")}</label><textarea name="observacoes"></textarea></div>
+   <div class="right"><button type="button" class="sec" data-a="fecharModal">${t("cancelar")}</button><button>${t("criarPedido")}</button></div></form>`);
+  m.querySelector("input").focus();
+}
+function lerItens(tab){
+  return [...tab.querySelectorAll("tr[data-id]")].map((tr,idx)=>{ const g=f=>tr.querySelector(`[data-f="${f}"]`).value.trim();
+    return {id:tr.dataset.id?Number(tr.dataset.id):null, produto:g("produto"), sku:g("sku")||null, especificacao:g("especificacao")||null, quantidade:num(g("quantidade")), preco_unit:num(g("preco_unit")), ordem:idx}; })
+    .filter(i=>i.produto||i.id);
+}
+
+// ================== AÇÕES ==================
+async function ocupado(btn,fn){ if(btn) btn.disabled=true; try{ await fn(); }catch(e){ if(e.message!=="no-session") toast(e.message,true); } finally{ if(btn&&document.body.contains(btn)) btn.disabled=false; } }
+
+document.addEventListener("change",async e=>{
+  const a=e.target.dataset.a;
+  if(a==="lang"){ lang=e.target.value; lsSet("hc_lang",lang); render(); }
+  if(a==="filtro"){ S.filtro=e.target.value; render(); }
+  if(e.target.closest("#fPrev") && e.target.name==="data"){ const at=e.target.dataset.atual; $("#boxJust").style.display = at && e.target.value>at ? "block":"none"; }
 });
-$("btn").addEventListener("click", testar);
-$("btnResumo").addEventListener("click", carregarResumo);
+document.addEventListener("input",e=>{
+  if(e.target.id==="busca"){ S.busca=e.target.value; const pos=e.target.selectionStart; render(); const b=$("#busca"); b.focus(); b.setSelectionRange(pos,pos); }
+  if(e.target.closest("#fPag")){ const f=e.target.form, tot=num(e.target.dataset.total);
+    if(e.target.name==="pct" && tot>0) f.valor.value = e.target.value? r2(tot*num(e.target.value)/100):"";
+    if(e.target.name==="valor" && tot>0) f.pct.value = e.target.value? r2(num(e.target.value)/tot*100):""; }
+});
 
-// ao abrir: envia pendências e, se já tem nome/local, testa direto
-enviarFila();
-if ($("nome").value && $("pais").value) testar();
+document.addEventListener("click",async e=>{
+  const el=e.target.closest("[data-a]"); if(!el) return;
+  const a=el.dataset.a, v=el.dataset.v;
+  if(el.tagName==="SELECT") return;
+  if(a==="aba"){ S.aba=v; lsSet("hc_aba",v); S.aberto=null; S.extra=null; S.editItens=false; S.pedidos=[]; S.carregadoEm=null; if(v!=="FIN"){ render(); await carregarPedidos(); } render(); }
+  else if(a==="sub"){ S.sub=v; S.extra=null; S.aberto=null; render(); }
+  else if(a==="sair"){ sess=null; lsDel("hc_sess"); render(); }
+  else if(a==="senha"){ const m=modal(`<h3 style="margin-top:0">${t("trocarSenha")}</h3><form id="fSenha"><label>${t("novaSenha")}</label><input type="password" name="s" minlength="6" required autocomplete="new-password"><div class="right"><button type="button" class="sec" data-a="fecharModal">${t("cancelar")}</button><button>${t("salvar")}</button></div></form>`); m.querySelector("input").focus(); }
+  else if(a==="fecharModal"){ el.closest(".modal").remove(); }
+  else if(a==="recarregar"){ await ocupado(el,async()=>{ if(S.aba==="FIN"||S.sub==="estoque"){ S.extra=null; render(); } else { await carregarPedidos(); render(); } }); }
+  else if(a==="novo"){ modalNovo(); }
+  else if(a==="abrir"){ S.aberto=Number(v); S.editItens=false; S.hist=null; render(); window.scrollTo(0,0); }
+  else if(a==="voltar"){ S.aberto=null; S.editItens=false; render(); }
+  else if(a==="addLinha"){ const tb=el.closest(".modal,.card").querySelector("#tItens tbody")||el.closest(".modal,.card").querySelector("#tItens"); tb.insertAdjacentHTML("beforeend",linhaItemEdit()); }
+  else if(a==="rmLinha"){ el.closest("tr").remove(); }
+  else if(a==="editItens"){ S.editItens=true; render(); }
+  else if(a==="cancelItens"){ S.editItens=false; render(); }
+  else if(a==="salvarItens"){ await ocupado(el,salvarItens); }
+  else if(a==="tgStatus"){ const p=S.pedidos.find(x=>x.id===S.aberto); let st=(p.status||[]).slice(); st=st.includes(v)?st.filter(s=>s!==v):st.concat(v);
+    await ocupado(null,async()=>{ await api("pedidos?id=eq."+p.id,{method:"PATCH",body:{status:st}}); await recarregarPedido(p.id); render(); }); }
+  else if(a==="arq"){ const w=window.open("","_blank"); try{ const u=await linkArquivo(v); if(w) w.location=u; else location.href=u; }catch(er){ if(w) w.close(); toast(er.message,true);} }
+  else if(a==="delPag"){ if(!confirm(t("confirmaExcluir"))) return; await ocupado(null,async()=>{ await api("pedido_pagamentos?id=eq."+v,{method:"DELETE"}); await recarregarPedido(S.aberto); render(); }); }
+  else if(a==="recTudo"){ el.closest("form").querySelectorAll("input[data-item]").forEach(i=>i.value=i.dataset.pend); }
+  else if(a==="delPedido"){ if(!confirm(t("confirmaExcluir"))) return; await ocupado(el,async()=>{ await api("pedidos?id=eq."+S.aberto,{method:"DELETE"}); S.pedidos=S.pedidos.filter(p=>p.id!==S.aberto); S.aberto=null; render(); }); }
+});
+document.addEventListener("click",e=>{ const img=e.target.closest("img[data-foto]"); if(img&&img.src) window.open(img.src,"_blank"); });
+
+document.addEventListener("submit",async e=>{
+  e.preventDefault(); const f=e.target, btn=f.querySelector("button:not([type=button])");
+  if(f.id==="fLogin"){ await ocupado(btn,async()=>{
+      const u=f.u.value.trim().toLowerCase(); const email=u.includes("@")?u:u+EMAIL_DOM;
+      const r=await fetchT(SB_URL+"/auth/v1/token?grant_type=password",{method:"POST",headers:{apikey:SB_KEY,"Content-Type":"application/json"},body:JSON.stringify({email,password:f.s.value})});
+      if(!r.ok){ $("#lErr").textContent=t("loginErro"); return; }
+      salvarSessao(await r.json()); await iniciar(); }); }
+  else if(f.id==="fSenha"){ await ocupado(btn,async()=>{ await garantirSessao(); const r=await fetchT(SB_URL+"/auth/v1/user",{method:"PUT",headers:{apikey:SB_KEY,Authorization:"Bearer "+sess.access_token,"Content-Type":"application/json"},body:JSON.stringify({password:f.s.value})}); if(!r.ok) throw new Error((await r.text()).slice(0,150)); f.closest(".modal").remove(); toast(t("senhaOk")); }); }
+  else if(f.id==="fNovo"){ await ocupado(btn,async()=>{
+      const itens=lerItens(f.querySelector("#tItens")).filter(i=>i.produto); if(!itens.length) throw new Error(t("semItens"));
+      const body={empresa:S.aba,nome_pedido:f.nome_pedido.value.trim(),fabrica:f.fabrica.value.trim()||null,moeda:f.moeda.value,data_pedido:f.data_pedido.value||null,data_arte:f.data_arte.value||null,observacoes:f.observacoes.value.trim()||null};
+      const [p]=await api("pedidos",{method:"POST",body,prefer:"return=representation"});
+      await api("pedido_itens",{method:"POST",body:itens.map(({id,...i})=>Object.assign(i,{pedido_id:p.id}))});
+      if(f.previsao.value) await rpc("alterar_previsao",{p_pedido:p.id,p_data:f.previsao.value,p_justificativa:null});
+      f.closest(".modal").remove(); await recarregarPedido(p.id); S.aberto=p.id; render(); window.scrollTo(0,0); toast(t("salvo")); }); }
+  else if(f.id==="fDados"){ await ocupado(btn,async()=>{
+      const body={nome_pedido:f.nome_pedido.value.trim(),fabrica:f.fabrica.value.trim()||null,moeda:f.moeda.value,data_pedido:f.data_pedido.value||null,data_arte:f.data_arte.value||null,observacoes:f.observacoes.value.trim()||null};
+      await api("pedidos?id=eq."+S.aberto,{method:"PATCH",body}); await recarregarPedido(S.aberto); render(); toast(t("salvo")); }); }
+  else if(f.id==="fPag"){ await ocupado(btn,async()=>{
+      const valor=num(f.valor.value); if(valor<=0) throw new Error(t("valor")+"?");
+      let path=null; if(f.arq.files[0]) path=await upload(f.arq.files[0],"comprovantes/"+S.aberto);
+      await api("pedido_pagamentos",{method:"POST",body:{pedido_id:S.aberto,data:f.data.value,percentual:f.pct.value?num(f.pct.value):null,valor,conta:f.conta.value,comprovante_path:path}});
+      await recarregarPedido(S.aberto); render(); toast(t("salvo")); }); }
+  else if(f.id==="fPrev"){ await ocupado(btn,async()=>{
+      await rpc("alterar_previsao",{p_pedido:S.aberto,p_data:f.data.value,p_justificativa:f.just.value||null}); await recarregarPedido(S.aberto); render(); toast(t("salvo")); }); }
+  else if(f.id==="fRec"){ await ocupado(btn,async()=>{
+      const itens=[...f.querySelectorAll("input[data-item]")].map(i=>({item_id:Number(i.dataset.item),quantidade:num(i.value)})).filter(i=>i.quantidade>0);
+      if(!itens.length) throw new Error(t("semItens"));
+      const rid=await rpc("registrar_recebimento",{p_pedido:S.aberto,p_data:f.data.value||null,p_obs:f.obs.value||null,p_itens:itens});
+      const fotos=[...f.fotos.files]; const falhas=[];
+      for(const ft of fotos){ try{ const path=await upload(ft,"recebimentos/"+S.aberto); await api("recebimento_fotos",{method:"POST",body:{recebimento_id:rid,path}}); }catch(er){ falhas.push(ft.name); } }
+      await recarregarPedido(S.aberto); render(); toast(falhas.length? "Fotos: "+falhas.join(", ")+" ✕" : t("salvo"), !!falhas.length); }); }
+  else if(f.id==="fPerg"){ await ocupado(btn,async()=>{
+      await api("pedido_perguntas",{method:"POST",body:{pedido_id:S.aberto,texto:f.q.value.trim(),lado:ladoDe(sess.user_id)||null}}); await recarregarPedido(S.aberto); render(); }); }
+  else if(f.classList.contains("fResp")){ await ocupado(btn,async()=>{
+      await api("pedido_perguntas?id=eq."+f.dataset.id,{method:"PATCH",body:{resposta:f.r.value.trim(),respondido_por:sess.user_id,respondido_em:new Date().toISOString()}}); await recarregarPedido(S.aberto); render(); }); }
+});
+
+async function salvarItens(){
+  const p=S.pedidos.find(x=>x.id===S.aberto); const tab=$("#tItens");
+  const novos=lerItens(tab); if(!novos.filter(i=>i.produto).length) throw new Error(t("semItens"));
+  const ids=new Set(novos.filter(i=>i.id).map(i=>i.id));
+  const remover=(p.pedido_itens||[]).filter(i=>!ids.has(i.id)).map(i=>i.id);
+  for(const i of novos.filter(i=>i.id)){ const {id,...b}=i; await api("pedido_itens?id=eq."+id,{method:"PATCH",body:b}); }
+  const ins=novos.filter(i=>!i.id&&i.produto).map(({id,...i})=>Object.assign(i,{pedido_id:p.id}));
+  if(ins.length) await api("pedido_itens",{method:"POST",body:ins});
+  if(remover.length) await api("pedido_itens?id=in.("+remover.join(",")+")",{method:"DELETE"});
+  S.editItens=false; await recarregarPedido(p.id); render(); toast(t("salvo"));
+}
+
+async function iniciar(){
+  render();
+  await carregarPerfis();
+  if(S.aba!=="FIN"){ await carregarPedidos(); }
+  render();
+}
+if(sess) iniciar(); else render();
 </script>
 </body>
 </html>
