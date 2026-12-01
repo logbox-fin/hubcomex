@@ -644,22 +644,82 @@ async function carregarNotifs(){
   if(!sess) return;
   try{ S.notifs=await api("notificacoes?select=*,pedidos(empresa,nome_pedido)&order=id.desc&limit=40"); atualizarSino(); }catch(e){}
 }
+const ACAO={
+  mencao:["marcou você em","mentioned you in","在以下内容中提到了你"], ped_mensagem:["enviou mensagem no pedido","sent a message on order","在订单中发送了消息"],
+  ped_criado:["criou o pedido","created order","创建了订单"], ped_excluido:["excluiu o pedido","deleted order","删除了订单"], ped_dados:["alterou os dados do pedido","edited order details","修改了订单信息"],
+  ped_status:["mudou o status do pedido","changed status of order","修改了订单状态"], ped_anexo:["anexou arquivo no pedido","attached a file to order","上传了订单文件"], ped_itens:["alterou os itens do pedido","edited items of order","修改了订单产品"],
+  ped_pagamento:["lançou pagamento no pedido","added payment to order","登记了订单付款"], ped_pagamento_exc:["excluiu pagamento do pedido","deleted payment of order","删除了订单付款"],
+  ped_estorno:["lançou estorno no pedido","added refund to order","登记了订单退款"], ped_estorno_exc:["excluiu estorno do pedido","deleted refund of order","删除了订单退款"],
+  ped_previsao:["alterou a previsão do pedido","changed delivery date of order","修改了交货日期"], ped_recebimento:["registrou recebimento do pedido","registered receipt of order","登记了收货"],
+  cont_importado:["importou o contêiner","imported container","导入了货柜"], cont_excluido:["excluiu o contêiner","deleted container","删除了货柜"], cont_dados:["alterou os dados do contêiner","edited container","修改了货柜信息"],
+  cont_status:["mudou o status do contêiner","changed status of container","修改了货柜状态"], cont_gastos:["alterou os gastos do contêiner","edited costs of container","修改了货柜费用"],
+  cont_itens:["alterou os itens do contêiner","edited items of container","修改了货柜明细"], cont_ocorrencias:["alterou as ocorrências do contêiner","edited occurrences of container","修改了货柜异常"],
+  est_contagem:["importou a contagem de estoque","imported a stock count","导入了库存盘点"], est_produto:["editou o produto do estoque","edited stock product","修改了库存产品"],
+  fin_novo:["fez um lançamento na","added an entry to","新增了记录："], fin_editado:["editou um lançamento da","edited an entry of","修改了记录："], fin_excluido:["excluiu um lançamento da","deleted an entry of","删除了记录："], fin_conversao:["informou a conversão do câmbio na","entered the exchange conversion in","录入了换汇："]
+};
+function textoNotif(x){
+  const d=x.dados||{}, a=ACAO[x.acao]||ACAO.mencao, verbo=a[LANGS[lang]]||a[0];
+  const conta=c=>c==="oficial"?L("Conta Oficial","Official account","公账"):L("Conta Privada","Private account","私账");
+  let alvo=d.nome||(x.pedidos&&x.pedidos.nome_pedido)||"", det="";
+  if(x.area==="financeiro"){ alvo=conta(d.conta); det=`${esc(d.categoria||"")} · ${money(d.valor,d.moeda)}${x.acao==="fin_conversao"&&d.rmb?" → "+money(d.rmb,"RMB"):""}${d.descricao?" · "+esc(d.descricao):""}`; }
+  else if(x.acao==="ped_status"){ det=(Array.isArray(d.status)?d.status:[]).map(s=>T["st_"+s]?t("st_"+s):s).join(", ")||"—"; }
+  else if(x.acao==="ped_pagamento"||x.acao==="ped_pagamento_exc"){ det=money(d.valor,"RMB")+(d.conta?" · "+t(d.conta):""); }
+  else if(x.acao==="ped_estorno"||x.acao==="ped_estorno_exc"){ det=money(d.valor,"RMB")+(d.texto?" · "+esc(d.texto):""); }
+  else if(x.acao==="ped_previsao"){ det=`${fdate(d.de)} → ${fdate(d.para)}`; }
+  else if(x.acao==="ped_recebimento"){ det=fdate(d.data); }
+  else if(x.acao==="ped_anexo"){ det=esc(d.arquivo||""); }
+  else if(x.acao==="mencao"||x.acao==="ped_mensagem"){ det=d.texto?`“${esc(d.texto)}”`:""; }
+  else if(x.acao==="cont_status"){ det=d.status==="em_transito"?L("Em trânsito","In transit","运输中"):L("Carregado","Loaded","已装柜"); }
+  else if(x.acao==="est_contagem"){ alvo=""; det=fdate(d.data)+(d.arquivo?" · "+esc(d.arquivo):""); }
+  else if(x.acao==="est_produto"){ det=`${qty(d.de)} → ${qty(d.para)} ${L("pçs","pcs","件")}`; }
+  const mais=x.contagem>1?` <span class="chip c-cinza">+${x.contagem-1} ${L("alterações","changes","项修改")}</span>`:"";
+  return `<div><b>${esc(quem(x.de_usuario))}</b> ${verbo} <b>${esc(alvo)}</b>${mais}</div>${det?`<div style="margin-top:2px">${det}</div>`:""}`;
+}
 function renderPainel(){
   const p=$("#npanel"); const n=S.notifs.filter(x=>!x.lida).length;
-  p.innerHTML=`<div class="hd">${t("notificacoes")}<span class="sp"></span>${n?`<button class="lnk" data-a="lerTodas">${t("marcarLidas")}</button>`:""}</div><div class="lst">${
-    S.notifs.length?S.notifs.map(x=>`<div class="it ${x.lida?"":"nl"}" data-a="abrirNotif" data-v="${x.id}"><span class="av ${ladoDe(x.de_usuario)}">${ini(quem(x.de_usuario))}</span><div style="flex:1;min-width:0"><div><b>${esc(quem(x.de_usuario))}</b> ${t("marcouVoce")} <b>${esc(x.pedidos?x.pedidos.nome_pedido:"?")}</b></div><div class="mut">${esc(x.pedidos?x.pedidos.empresa:"")} · ${fdt(x.criado_em)}</div></div></div>`).join("")
+  p.innerHTML=`<div class="hd">${t("notificacoes")}<span class="sp"></span>${isSuper()?`<button class="lnk" data-x="respNotif" title="${L("Responsáveis","Recipients","负责人")}">⚙</button>`:""}${n?`<button class="lnk" data-a="lerTodas">${t("marcarLidas")}</button>`:""}</div><div class="lst">${
+    S.notifs.length?S.notifs.map(x=>`<div class="it ${x.lida?"":"nl"}" data-a="abrirNotif" data-v="${x.id}"><span class="av ${ladoDe(x.de_usuario)}">${ini(quem(x.de_usuario))}</span><div style="flex:1;min-width:0">${textoNotif(x)}<div class="mut">${esc(x.empresa&&x.empresa!=="GERAL"?x.empresa:(x.area==="financeiro"?L("Geral","General","通用"):(x.pedidos?x.pedidos.empresa:"")))} · ${fdt(x.atualizado_em||x.criado_em)}</div></div></div>`).join("")
     :`<div class="empty" style="padding:30px">${t("semNotif")}</div>`}</div>`;
 }
 async function abrirNotif(id){
   const n=S.notifs.find(x=>x.id===id); if(!n) return;
   $("#npanel").style.display="none";
   if(!n.lida){ n.lida=true; atualizarSino(); api("notificacoes?id=eq."+id,{method:"PATCH",body:{lida:true}}).catch(()=>{}); }
-  const emp=n.pedidos&&n.pedidos.empresa; if(!emp) return;
+  const d=n.dados||{}; S.menu=false;
+  if(n.area==="financeiro"){ S.aba="FIN"; S.sub=""; S.conta=d.conta||"oficial"; lsSet("hc_aba","FIN"); lsSet("hc_conta",S.conta); S.fin=null; S.aberto=null; S.contAberto=null; render(); return; }
+  const emp=n.empresa&&n.empresa!=="GERAL"?n.empresa:(n.pedidos&&n.pedidos.empresa); if(!emp) return;
+  const mudou=S.aba!==emp;
+  if(n.area==="estoque"){ S.aba=emp; lsSet("hc_aba",emp); S.sub="estoque"; S.aberto=null; S.contAberto=null; S.est=null; render(); return; }
+  if(n.area==="container"){ S.aba=emp; lsSet("hc_aba",emp); S.sub="containers"; S.aberto=null; if(mudou) S.conts=null;
+    if(n.acao==="cont_excluido"){ S.contAberto=null; S.conts=null; render(); return; }
+    await carregarConts(); S.contAberto=S.conts.lista.some(c=>c.id===n.ref_id)?n.ref_id:null; render(); window.scrollTo(0,0); return; }
+  // pedidos, mensagens e menções
+  if(n.acao==="ped_excluido"||!n.pedido_id){ S.aba=emp; lsSet("hc_aba",emp); S.sub="pedidos"; S.aberto=null; S.pedidos=[]; await carregarPedidos(); render(); return; }
   if(S.aba!==emp||S.sub!=="pedidos"){ S.aba=emp; lsSet("hc_aba",emp); S.sub="pedidos"; S.extra=null; S.pedidos=[]; await carregarPedidos(); }
   else if(!S.pedidos.find(p=>p.id===n.pedido_id)) await carregarPedidos();
   else { try{ await recarregarPedido(n.pedido_id); }catch(e){} }
-  S.aberto=n.pedido_id; S.editItens=false; S.hist=null; S.destacar=n.mensagem_id; S.menu=false; render();
+  S.aberto=S.pedidos.some(p=>p.id===n.pedido_id)?n.pedido_id:null; S.editItens=false; S.hist=null; S.destacar=n.mensagem_id||d.mensagem_id||null; S.contAberto=null; render(); window.scrollTo(0,0);
 }
+async function modalResponsaveis(){
+  $("#npanel").style.display="none";
+  const box=modal(`<div class="mh2"><h3>${L("Responsáveis pelas notificações","Notification recipients","通知负责人")}</h3><span class="sp"></span><button class="ghost" data-a="fecharModal">✕</button></div><div class="mb" id="rpBox">${t("carregando")}</div>`);
+  let atuais=[]; try{ atuais=await api("notif_responsaveis?select=*"); }catch(e){ box.querySelector("#rpBox").textContent=e.message; return; }
+  const tem=(e,u)=>atuais.some(r=>r.empresa===e&&r.usuario_id===u);
+  const us=Object.values(S.perfis).filter(p=>p.ativo!==false).sort((a,b)=>(a.lado||"").localeCompare(b.lado||"")||a.usuario.localeCompare(b.usuario));
+  box.querySelector("#rpBox").innerHTML=`<div class="mut" style="margin-bottom:10px">${L("Quem estiver marcado recebe notificação de tudo o que acontece na empresa: pedidos, contêineres, estoque e financeiro. Quem faz a alteração nunca é notificado da própria ação. Lançamentos \"Geral\" do financeiro avisam os responsáveis das duas empresas.","Checked users are notified of everything in the company. The author is never notified of their own action. \"General\" finance entries notify both companies.","勾选的人员会收到该公司的所有通知。")}</div>
+   <form id="fResp"><div class="tw"><table><tr><th>${t("usuario")}</th><th>${L("Lado","Side","所在")}</th><th style="text-align:center">BAZZI</th><th style="text-align:center">LOGBOX</th></tr>
+   ${us.map(u=>`<tr><td class="b">${esc(u.usuario)}</td><td><span class="side-b ${u.lado||""}">${u.lado==="china"?"China":"Brasil"}</span></td>${["BAZZI","LOGBOX"].map(e=>`<td style="text-align:center"><input type="checkbox" name="r" value="${e}|${u.id}" ${tem(e,u.id)?"checked":""} style="width:auto"></td>`).join("")}</tr>`).join("")}</table></div>
+   <div class="right"><button type="button" class="sec" data-a="fecharModal">${t("cancelar")}</button><button>${t("salvar")}</button></div></form>`;
+}
+document.addEventListener("submit",async e=>{
+  const f=e.target; if(f.id!=="fResp") return; e.preventDefault(); e.stopImmediatePropagation();
+  await ocupado(f.querySelector("button:not([type=button])"),async()=>{
+    const novos=[...f.querySelectorAll('input[name=r]:checked')].map(i=>{ const [empresa,usuario_id]=i.value.split("|"); return {empresa,usuario_id}; });
+    await api("notif_responsaveis?empresa=in.(BAZZI,LOGBOX)",{method:"DELETE"});
+    if(novos.length) await api("notif_responsaveis",{method:"POST",body:novos});
+    f.closest(".modal").remove(); toast(t("salvo")); });
+},true);
+document.addEventListener("click",e=>{ if(e.target.closest('[data-x="respNotif"]')) modalResponsaveis(); });
 
 // ================== MENÇÃO (@) ==================
 const MB={el:null,ini:0,lista:[],sel:0};
