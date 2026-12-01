@@ -408,7 +408,7 @@ function comprimir(file){
 
 // ================== ESTADO ==================
 const S = { aba: ls("hc_aba","BAZZI"), sub:"pedidos", pedidos:[], carregadoEm:null, offline:false, busca:"", filtro:"",
-  ordem: ls("hc_ordem","dp_desc"), de:"", ate:"", modo: ls("hc_modo","tabela"),
+  ordem: "dp_asc", de:"", ate:"", modo: ls("hc_modo","tabela"),
   aberto:null, editItens:false, perfis:{}, hist:null, extra:null, notifs:[], destacar:null, menu:false };
 
 async function carregarPerfis(){ try{ const p=await api("perfis?select=id,usuario,lado,ativo,papel"); S.perfis={}; p.forEach(x=>S.perfis[x.id]=x); lsSet("hc_perfis",S.perfis);}catch(e){ S.perfis=ls("hc_perfis",{}); } }
@@ -680,7 +680,7 @@ const ACAO={
   cont_status:["mudou o status do contêiner","changed status of container","修改了货柜状态"], cont_gastos:["alterou os gastos do contêiner","edited costs of container","修改了货柜费用"],
   cont_itens:["alterou os itens do contêiner","edited items of container","修改了货柜明细"], cont_ocorrencias:["alterou as ocorrências do contêiner","edited occurrences of container","修改了货柜异常"],
   est_contagem:["importou a contagem de estoque","imported a stock count","导入了库存盘点"], est_produto:["editou o produto do estoque","edited stock product","修改了库存产品"],
-  fin_novo:["fez um lançamento na","added an entry to","新增了记录："], fin_editado:["editou um lançamento da","edited an entry of","修改了记录："], fin_excluido:["excluiu um lançamento da","deleted an entry of","删除了记录："], fin_conversao:["informou a conversão do câmbio na","entered the exchange conversion in","录入了换汇："]
+  fin_novo:["fez um lançamento na","added an entry to","新增了记录："], fin_editado:["editou um lançamento da","edited an entry of","修改了记录："], fin_excluido:["excluiu um lançamento da","deleted an entry of","删除了记录："], fin_conversao:["informou a conversão do câmbio na","entered the exchange conversion in","录入了换汇："], fin_reembolso:["marcou como reembolsado na","marked as reimbursed in","标记已报销："], fin_reembolso_desfeito:["desmarcou o reembolso na","unmarked reimbursement in","取消已报销："]
 };
 function textoNotif(x){
   const d=x.dados||{}, a=ACAO[x.acao]||ACAO.mencao, verbo=a[LANGS[lang]]||a[0];
@@ -694,7 +694,7 @@ function textoNotif(x){
   else if(x.acao==="ped_recebimento"){ det=fdate(d.data); }
   else if(x.acao==="ped_anexo"){ det=esc(d.arquivo||""); }
   else if(x.acao==="mencao"||x.acao==="ped_mensagem"){ det=d.texto?`“${esc(d.texto)}”`:""; }
-  else if(x.acao==="cont_status"){ det=d.status==="em_transito"?L("Em trânsito","In transit","运输中"):L("Carregado","Loaded","已装柜"); }
+  else if(x.acao==="cont_status"){ det=d.status==="chegou"?L("Chegou","Arrived","已到港"):L("Carregado","Loaded","已装柜"); }
   else if(x.acao==="est_contagem"){ alvo=""; det=fdate(d.data)+(d.arquivo?" · "+esc(d.arquivo):""); }
   else if(x.acao==="est_produto"){ det=`${qty(d.de)} → ${qty(d.para)} ${L("pçs","pcs","件")}`; }
   const mais=x.contagem>1?` <span class="chip c-cinza">+${x.contagem-1} ${L("alterações","changes","项修改")}</span>`:"";
@@ -825,7 +825,7 @@ const isSuper=()=>((S.perfis[sess&&sess.user_id]||{}).papel==="super");
 const fnum=(v,d)=>v==null||v===""?"—":Number(v).toLocaleString(LOCALE[lang],{maximumFractionDigits:d==null?2:d});
 const rmb=v=>money(v,"RMB"), usd=v=>money(v,"USD");
 S.cores=ls("hc_cores",{}); S.cats=[]; S.agentes=[]; S.est=null; S.conts=null; S.contAberto=null; S.fin=null; S.conta=ls("hc_conta","oficial");
-S.ff={busca:"",tipo:"",cat:"",emp:"",de:"",ate:""}; S.estBusca=""; S.contBusca="";
+S.ff={busca:"",tipo:"",cat:"",emp:"",de:"",ate:""}; S.estBusca=""; S.contBusca=""; const CF0=()=>({busca:"",cde:"",cate:"",ede:"",eate:"",ag:"",ord:"dc_desc"}); S.cf=CF0();
 
 async function carregarBase(){
   try{ const c=await api("cores_map?select=variante,canonica"); S.cores={}; c.forEach(x=>S.cores[x.variante]=x.canonica); lsSet("hc_cores",S.cores);}catch(e){}
@@ -1000,18 +1000,36 @@ async function carregarConts(){
   render();
 }
 async function recarregarCont(id){ const d=await api("containers?id=eq."+id+"&select=*,container_itens(*)"); const i=S.conts.lista.findIndex(c=>c.id===id); if(d[0]){ if(i>=0) S.conts.lista[i]=d[0]; else S.conts.lista.unshift(d[0]); } else if(i>=0) S.conts.lista.splice(i,1); }
-const ST_C={carregado:["Carregado","Loaded","已装柜","c-azul"],em_transito:["Em trânsito","In transit","运输中","c-roxo"]};
+const ST_C={carregado:["Carregado","Loaded","已装柜","c-azul"],chegou:["Chegou","Arrived","已到港","c-verde"]};
+const ORD_C={dc_desc:["Carregamento — mais recente","Loading — newest","装柜 — 最新"],dc_asc:["Carregamento — mais antigo","Loading — oldest","装柜 — 最早"],eta_asc:["ETA — mais próximo","ETA — soonest","ETA — 最近"],eta_desc:["ETA — mais distante","ETA — latest","ETA — 最远"],ref_asc:["Referência A→Z","Reference A→Z","编号 A→Z"]};
+function filtraConts(status){ const f=S.cf, b=f.busca.trim().toLowerCase();
+  const l=S.conts.lista.filter(c=>c.status===status
+    &&(!b||[c.referencia,c.numero,c.bl,c.so_booking,c.agente,c.lacre].concat((c.container_itens||[]).map(i=>i.sku)).join(" ").toLowerCase().includes(b))
+    &&(!f.cde||(c.data_carregamento||"")>=f.cde)&&(!f.cate||(c.data_carregamento&&c.data_carregamento<=f.cate))
+    &&(!f.ede||(c.eta||"")>=f.ede)&&(!f.eate||(c.eta&&c.eta<=f.eate))&&(!f.ag||c.agente===f.ag));
+  const [k,d]=f.ord.split("_"); const campo=k==="dc"?"data_carregamento":k==="eta"?"eta":"referencia";
+  l.sort((a,b)=>{ const x=a[campo]||"", y=b[campo]||""; if(!x&&y) return 1; if(x&&!y) return -1; const r=String(x).localeCompare(String(y),undefined,{numeric:true}); return d==="desc"?-r:r; });
+  return l; }
+function linhasConts(l){ return l.map(c=>`<tr class="click" data-x="contAbrir" data-v="${c.id}"><td class="b">${esc(c.referencia)}</td><td>${chipC(c.status)}${c.ocorrencias?` <span class="chip c-red" title="${esc(c.ocorrencias)}">⚠</span>`:""}</td><td class="nw">${fdate(c.data_carregamento)}</td><td class="nw">${fdate(c.etd)}</td><td class="nw">${fdate(c.eta)}</td><td>${esc(c.agente||"—")}</td><td>${esc(c.numero||"—")}</td><td class="n">${fnum(c.total_caixas,0)}</td><td class="n">${fnum(c.total_cbm,2)}</td><td class="n">${fnum(c.total_gw,1)}</td><td class="n b">${c.valor_rmb!=null?rmb(c.valor_rmb):"—"}</td></tr>`).join(""); }
+const cabConts=()=>`<tr><th>${L("Referência","Reference","编号")}</th><th>${t("status")}</th><th>${L("Carregamento","Loading","装柜日期")}</th><th>ETD</th><th>ETA</th><th>${L("Agente","Forwarder","货代")}</th><th>${L("Contêiner","Container","柜号")}</th><th class="n">${L("Caixas","Ctns","箱数")}</th><th class="n">CBM</th><th class="n">G.W. (kg)</th><th class="n">${t("valor")}</th></tr>`;
+function modalChegaram(){ const l=filtraConts("chegou");
+  const m=modal(`<div class="mh2"><h3>✓ ${L("Contêineres que chegaram","Arrived containers","已到港货柜")} (${l.length})</h3><span class="sp"></span><button class="ghost" data-a="fecharModal">✕</button></div>
+  <div class="mb">${S.cf.busca||S.cf.cde||S.cf.cate||S.cf.ede||S.cf.eate||S.cf.ag?`<div class="mut" style="margin-bottom:8px">${L("Filtros da tela aplicados","Screen filters applied","已应用筛选")}</div>`:""}<div class="tw"><table>${cabConts()}${linhasConts(l)||`<tr><td colspan="11" class="empty">${L("Nenhum contêiner chegou","No arrived containers","暂无到港货柜")}</td></tr>`}</table></div></div>`,true); }
 const chipC=s=>{const x=ST_C[s]||ST_C.carregado;return `<span class="chip ${x[3]}">${L(x[0],x[1],x[2])}</span>`;};
 function telaContainers(){
   if(!S.conts||S.conts.empresa!==S.aba){ carregarConts(); return `<div class="card"><div class="empty">${t("carregando")}</div></div>`; }
   if(S.contAberto) return telaContainer(S.conts.lista.find(c=>c.id===S.contAberto));
-  const b=S.contBusca.trim().toLowerCase();
-  const l=S.conts.lista.filter(c=>!b||[c.referencia,c.numero,c.bl,c.so_booking,c.agente,c.lacre].concat((c.container_itens||[]).map(i=>i.sku)).join(" ").toLowerCase().includes(b));
-  return `<div class="card"><div class="toolbar"><div class="f" style="flex:1 1 260px"><label>&nbsp;</label><input id="contBusca" placeholder="🔍 ${L("Buscar referência, contêiner, B/L, SKU…","Search reference, container, B/L, SKU…","搜索编号、柜号、提单、SKU…")}" value="${esc(S.contBusca)}"></div>
-   <span class="sp"></span><div class="f"><label>&nbsp;</label><div style="display:flex;gap:8px"><button class="sec" data-x="agentes">🚢 ${L("Agentes de carga","Forwarders","货代")}</button><button data-x="contImportar">⬆ ${L("Importar packing list","Import packing list","导入装箱单")}</button></div></div></div></div>
-   <div class="card"><div class="tw"><table><tr><th>${L("Referência","Reference","编号")}</th><th>${t("status")}</th><th>${L("Carregamento","Loading","装柜日期")}</th><th>ETD</th><th>ETA</th><th>${L("Agente","Forwarder","货代")}</th><th>${L("Contêiner","Container","柜号")}</th><th class="n">${L("Caixas","Ctns","箱数")}</th><th class="n">CBM</th><th class="n">G.W. (kg)</th><th class="n">${t("valor")}</th></tr>
-   ${l.map(c=>`<tr class="click" data-x="contAbrir" data-v="${c.id}"><td class="b">${esc(c.referencia)}</td><td>${chipC(c.status)}${c.ocorrencias?` <span class="chip c-red" title="${esc(c.ocorrencias)}">⚠</span>`:""}</td><td class="nw">${fdate(c.data_carregamento)}</td><td class="nw">${fdate(c.etd)}</td><td class="nw">${fdate(c.eta)}</td><td>${esc(c.agente||"—")}</td><td>${esc(c.numero||"—")}</td><td class="n">${fnum(c.total_caixas,0)}</td><td class="n">${fnum(c.total_cbm,2)}</td><td class="n">${fnum(c.total_gw,1)}</td><td class="n b">${c.valor_rmb!=null?rmb(c.valor_rmb):"—"}</td></tr>`).join("")||`<tr><td colspan="11" class="empty">${L("Nenhum contêiner ainda","No containers yet","暂无货柜")}</td></tr>`}</table></div>
-   <div class="mut" style="padding:10px 14px">${l.length} ${L("contêineres","containers","个货柜")}</div></div>`;
+  const f=S.cf, l=filtraConts("carregado"), nCh=filtraConts("chegou").length, ags=[...new Set(S.conts.lista.map(c=>c.agente).filter(Boolean))].sort();
+  const dt=(k,lab)=>`<div class="f"><label>${lab}</label><input type="date" data-x="cf" data-k="${k}" value="${f[k]}"></div>`;
+  return `<div class="card"><div class="toolbar"><div class="f" style="flex:1 1 240px"><label>&nbsp;</label><input id="contBusca" placeholder="🔍 ${L("Buscar referência, contêiner, B/L, SKU…","Search reference, container, B/L, SKU…","搜索编号、柜号、提单、SKU…")}" value="${esc(f.busca)}"></div>
+   ${dt("cde",L("Carregamento de","Loading from","装柜 从"))}${dt("cate",L("até","to","至"))}${dt("ede",L("ETA de","ETA from","ETA 从"))}${dt("eate",L("até","to","至"))}
+   <div class="f"><label>${L("Agente","Forwarder","货代")}</label><select data-x="cf" data-k="ag"><option value="">${L("Todos","All","全部")}</option>${ags.map(a=>`<option ${f.ag===a?"selected":""}>${esc(a)}</option>`).join("")}</select></div>
+   <div class="f"><label>${t("ordenar")}</label><select data-x="cf" data-k="ord">${Object.keys(ORD_C).map(o=>`<option value="${o}" ${f.ord===o?"selected":""}>${L(...ORD_C[o])}</option>`).join("")}</select></div>
+   ${f.busca||f.cde||f.cate||f.ede||f.eate||f.ag?`<div class="f"><label>&nbsp;</label><button class="ghost" data-x="cfLimpar">✕ ${L("Limpar","Clear","清除")}</button></div>`:""}
+   <span class="sp"></span><div class="f"><label>&nbsp;</label><div style="display:flex;gap:8px;flex-wrap:wrap"><button class="sec" data-x="contChegaram">✓ ${L("Chegaram","Arrived","已到港")} (${nCh})</button><button class="sec" data-x="agentes">🚢 ${L("Agentes de carga","Forwarders","货代")}</button><button data-x="contImportar">⬆ ${L("Importar packing list","Import packing list","导入装箱单")}</button></div></div></div></div>
+   <div class="card"><div class="tw"><table>${cabConts()}
+   ${linhasConts(l)||`<tr><td colspan="11" class="empty">${L("Nenhum contêiner carregado","No loaded containers","暂无已装柜货柜")}</td></tr>`}</table></div>
+   <div class="mut" style="padding:10px 14px">${l.length} ${L("carregados","loaded","已装柜")} · ${nCh} ${L("chegaram","arrived","已到港")}</div></div>`;
 }
 const GASTOS=[["local_charge","Local Charge","oficial","Exportação"],["clean_custom","Clean Custom","oficial","Exportação"],["freelancer","Freelancer","privada","Variáveis"],["comissao","Comissão Fixa","privada","Salários"]];
 function selAgente(nome,val){ return `<select name="${nome}"><option value="">—</option>${S.agentes.map(a=>`<option ${a.nome===val?"selected":""}>${esc(a.nome)}</option>`).join("")}${val&&!S.agentes.some(a=>a.nome===val)?`<option selected>${esc(val)}</option>`:""}<option value="__novo">➕ ${L("Cadastrar novo…","Add new…","新增…")}</option></select>`; }
@@ -1106,7 +1124,11 @@ function modalAgentes(){
 }
 
 // ================== FINANCEIRO ==================
+let recGeradoEm=0;
+async function gerarRec(){ if(Date.now()-recGeradoEm<5*60000) return; recGeradoEm=Date.now(); try{ await rpc("gerar_recorrencias",{}); }catch(e){} }
+async function carregarRecs(){ try{ S.recs=await api("fin_recorrencias?select=*&order=conta,dia,descricao"); }catch(e){ S.recs=S.recs||[]; } }
 async function carregarFin(){
+  await gerarRec(); carregarRecs();
   try{ const rows=await api("fin_lancamentos?select=*&order=data.asc,id.asc&limit=20000"); S.fin={rows}; lsSet("hc_fin",S.fin); }
   catch(e){ S.fin=ls("hc_fin",null)||{rows:[]}; S.fin.offline=true; toast(e.message,true); }
   render();
@@ -1119,6 +1141,50 @@ function extrato(conta){
   rows.sort((a,b)=>(a._d<b._d?-1:a._d>b._d?1:a.id-b.id));
   let s=0,u=0; rows.forEach(r=>{ s=r2(s+r._e-r._s); u=r2(u+r._usd); r._saldo=s; r._saldoUsd=u; });
   return {rows,saldo:s,usd:u};
+}
+const reembolsavel=r=>r.conta==="privada"&&r.tipo==="saida"&&r.categoria!=="Pagamento a fornecedores";
+function cardReemb(){ const ab=(S.fin.rows||[]).filter(r=>reembolsavel(r)&&!r.reembolsado);
+  const g={}; ab.forEach(r=>{ const c=r.categoria||"—"; g[c]=g[c]||{n:0,v:0}; g[c].n++; g[c].v+=num(r.valor); });
+  const tot=ab.reduce((s,r)=>s+num(r.valor),0);
+  return `<div class="card"><div class="hd"><h3>${L("Em aberto para reembolso","Open for reimbursement","待报销")}</h3><span class="chip ${ab.length?"c-amarelo":"c-verde"}">${ab.length}</span><span class="sp"></span><b>${rmb(tot)}</b></div>
+   ${ab.length?`<div class="tw"><table><tr><th>${L("Categoria","Category","类别")}</th><th class="n">${L("Lançamentos","Entries","笔数")}</th><th class="n">${L("Total em aberto","Open total","待报销合计")}</th><th></th></tr>
+   ${Object.keys(g).sort().map(c=>`<tr class="click" data-x="reembCat" data-cat="${esc(c)}"><td><span class="chip ${CORCAT(c)}">${esc(c)}</span></td><td class="n">${g[c].n}</td><td class="n b">${rmb(g[c].v)}</td><td style="text-align:right" class="mut">${L("ver","view","查看")} ›</td></tr>`).join("")}
+   <tr class="click" data-x="reembCat" data-cat=""><td class="b">${L("Todas as categorias","All categories","全部类别")}</td><td class="n b">${ab.length}</td><td class="n b">${rmb(tot)}</td><td style="text-align:right" class="mut">${L("ver","view","查看")} ›</td></tr></table></div>`
+   :`<div class="mut" style="padding:12px 16px">${L("Nada em aberto — tudo reembolsado.","Nothing open — all reimbursed.","无待报销项目。")}</div>`}</div>`; }
+function modalReemb(cat){
+  const box=modal(`<div class="mh2"><h3>${L("Em aberto para reembolso","Open for reimbursement","待报销")}${cat?" · "+esc(cat):""}</h3><span class="sp"></span><button class="ghost" data-a="fecharModal">✕</button></div><div class="mb" id="rbBox"></div>`,true);
+  const r=()=>{ const l=(S.fin.rows||[]).filter(x=>reembolsavel(x)&&!x.reembolsado&&(!cat||x.categoria===cat)).sort((a,b)=>a.data<b.data?-1:1);
+    const tot=l.reduce((s,x)=>s+num(x.valor),0);
+    box.querySelector("#rbBox").innerHTML=l.length?`<div class="tw"><table><tr><th><input type="checkbox" data-x="rbTodos"></th><th>${t("data")}</th><th>${L("Categoria","Category","类别")}</th><th>${t("descricao")}</th><th>${t("empresa")}</th><th class="n">${t("valor")}</th></tr>
+      ${l.map(x=>`<tr><td><input type="checkbox" class="rbSel" value="${x.id}"></td><td class="nw">${fdate(x.data)}</td><td>${esc(x.categoria||"—")}</td><td>${esc(x.descricao||"")}${x.auto?` <span class="mut">(${L("automático","automatic","自动")})</span>`:""}${x.recorrencia_id?` <span class="chip c-roxo">🔁 ${L("recorrente","recurring","定期")}</span>`:""}</td><td>${x.empresa==="GERAL"?L("Geral","General","通用"):esc(x.empresa)}</td><td class="n b">${rmb(x.valor)}</td></tr>`).join("")}
+      <tr class="tot-row"><td colspan="5">${L("Total em aberto","Open total","待报销合计")}</td><td class="n">${rmb(tot)}</td></tr></table></div>
+      <div class="right"><span class="mut" id="rbInfo"></span><button data-x="rbMarcar">✓ ${L("Marcar selecionados como reembolsados","Mark selected as reimbursed","标记所选为已报销")}</button></div>`
+      :`<div class="empty">${L("Nada em aberto","Nothing open","无待报销")}</div>`; };
+  box._r=r; r();
+}
+async function marcarReemb(ids,val){ if(!ids.length) return; await api("fin_lancamentos?id=in.("+ids.join(",")+")",{method:"PATCH",body:{reembolsado:val}});
+  ids.forEach(id=>{ const r=S.fin.rows.find(x=>x.id===id); if(r){ r.reembolsado=val; r.reembolsado_em=val?new Date().toISOString():null; r.reembolsado_por=val&&sess?sess.user_id:null; } }); }
+// --- recorrências
+function modalRec(conta){
+  const box=modal(`<div class="mh2"><h3>🔁 ${L("Saídas recorrentes","Recurring outflows","定期支出")} · ${conta==="oficial"?L("Conta Oficial","Official account","公账"):L("Conta Privada","Private account","私账")}</h3><span class="sp"></span><button class="ghost" data-a="fecharModal">✕</button></div><div class="mb" id="recBox"></div>`,true);
+  const r=(ed)=>{ const l=(S.recs||[]).filter(x=>x.conta===conta); const cats=catsDe(conta,"saida");
+    const e=ed?l.find(x=>x.id===ed):null;
+    box.querySelector("#recBox").innerHTML=`<div class="tw"><table><tr><th>${t("descricao")}</th><th>${L("Categoria","Category","类别")}</th><th>${t("empresa")}</th><th class="n">${L("Valor padrão","Default amount","默认金额")}</th><th class="n">${L("Dia","Day","日")}</th><th>${L("Início","Start","开始")}</th><th>${L("Fim","End","结束")}</th><th>${t("status")}</th><th></th></tr>
+     ${l.map(x=>{ const fim=x.fim&&x.fim<hoje(); return `<tr><td class="b">${esc(x.descricao)}</td><td>${esc(x.categoria)}</td><td>${x.empresa==="GERAL"?L("Geral","General","通用"):esc(x.empresa)}</td><td class="n">${rmb(x.valor)}</td><td class="n">${x.dia}</td><td class="nw">${fdate(x.inicio)}</td><td class="nw">${x.fim?fdate(x.fim):"—"}</td>
+       <td>${fim?`<span class="chip c-cinza">${L("Encerrada","Ended","已结束")}</span>`:x.ativo?`<span class="chip c-verde">${L("Ativa","Active","启用")}</span>`:`<span class="chip c-amarelo">${L("Pausada","Paused","暂停")}</span>`}</td>
+       <td class="nw"><button class="ghost" data-x="recEdit" data-v="${x.id}" title="${L("Editar","Edit","编辑")}">✎</button><button class="ghost" data-x="recPausa" data-v="${x.id}" >${x.ativo?L("Pausar","Pause","暂停"):L("Retomar","Resume","恢复")}</button><button class="ghost" data-x="recDel" data-v="${x.id}" title="${L("Excluir","Delete","删除")}">🗑</button></td></tr>`; }).join("")||`<tr><td colspan="9" class="empty">${L("Nenhuma recorrência","No recurring entries","暂无定期支出")}</td></tr>`}</table></div>
+     <h3 style="font-family:var(--fH);margin:18px 0 8px">${e?L("Editar recorrência","Edit recurring","编辑定期支出"):L("Nova recorrência","New recurring","新增定期支出")}</h3>
+     <form id="fRec" data-conta="${conta}" data-id="${e?e.id:""}"><div class="frm">
+      <div class="full"><label>${t("descricao")} *</label><input name="descricao" value="${esc(e?e.descricao:"")}" required placeholder="${L("Ex.: Aluguel do galpão","E.g.: Warehouse rent","例：仓库租金")}"></div>
+      <div><label>${L("Categoria","Category","类别")} *</label><select name="categoria">${cats.map(c=>`<option ${e&&e.categoria===c.nome?"selected":""}>${esc(c.nome)}</option>`).join("")}${e&&!cats.some(c=>c.nome===e.categoria)?`<option selected>${esc(e.categoria)}</option>`:""}</select></div>
+      <div><label>${t("empresa")}</label><select name="empresa"><option value="GERAL">${L("Geral","General","通用")}</option>${["BAZZI","LOGBOX"].map(x=>`<option ${e&&e.empresa===x?"selected":""}>${x}</option>`).join("")}</select></div>
+      <div><label>${L("Valor padrão (RMB)","Default amount (RMB)","默认金额(人民币)")} *</label><input name="valor" inputmode="decimal" value="${e?e.valor:""}" required></div>
+      <div><label>${L("Dia do mês","Day of month","每月日期")} *</label><input name="dia" type="number" min="1" max="31" value="${e?e.dia:"5"}" required></div>
+      <div><label>${L("Início","Start","开始")} *</label><input type="date" name="inicio" value="${e?e.inicio:hoje().slice(0,8)+"01"}" required></div>
+      <div><label>${L("Fim (opcional)","End (optional)","结束(可选)")}</label><input type="date" name="fim" value="${e&&e.fim?e.fim:""}"></div></div>
+      <div class="mut" style="margin-top:10px">${L("No dia escolhido, o lançamento entra sozinho no extrato com o valor padrão (marcado como recorrente). Depois, dá para editar o valor daquele mês normalmente no extrato. Mudar o valor padrão aqui vale só para os próximos meses.","On the chosen day the entry is added to the statement with the default amount (tagged recurring). You can edit that month's amount in the statement. Changing the default here only affects future months.","到了设定日期，系统会按默认金额自动记入流水（标记为定期）。之后可在流水中修改当月金额。此处修改默认金额只影响以后的月份。")}${e?`<br>${L("Se a data de início for anterior, os meses que ainda não foram gerados entram de uma vez.","If the start date is in the past, months not yet generated are added at once.","若开始日期较早，未生成的月份会一次性补录。")}`:`<br>${L("Se a data de início for anterior a hoje, os meses passados também entram.","If the start date is before today, past months are added too.","若开始日期早于今天，以前的月份也会补录。")}`}</div>
+      <div class="right">${e?`<button type="button" class="sec" data-x="recNovo">${t("cancelar")}</button>`:""}<button>${e?t("salvar"):L("Criar recorrência","Create","创建")}</button></div></form>`; };
+  box._r=r; r();
 }
 const catsDe=(conta,tipo)=>S.cats.filter(c=>c.conta===conta&&c.tipo===tipo&&c.ativo);
 const CORCAT=n=>/câmbio/i.test(n)?"c-verde":/fornecedor/i.test(n)?"c-azul":/estorno/i.test(n)?"c-verdeclaro":/saldo inicial/i.test(n)?"c-roxo":/exporta/i.test(n)?"c-amarelo":"c-cinza";
@@ -1139,6 +1205,7 @@ function telaExtrato(conta){
   <div class="card"><div class="kpis" style="grid-template-columns:repeat(${conta==="oficial"?4:3},1fr);border-top:0">
    ${kp(L("Saldo RMB","RMB balance","人民币余额"),rmb(ex.saldo))}${conta==="oficial"?kp(L("Saldo USD","USD balance","美元余额"),usd(ex.usd),"",pend.length?pend.length+" "+L("câmbio(s) a converter","exchange(s) to convert","笔待换汇"):""):""}
    ${kp(L("Entradas no período","Inflows (period)","期间收入"),rmb(ent),"ok",usdP?"+ "+usd(usdP):"")}${kp(L("Saídas no período","Outflows (period)","期间支出"),rmb(sai),"bad",vis.filter(r=>r._s>0).length+" "+L("lançamentos","entries","笔"))}</div></div>
+  ${conta==="privada"?cardReemb():""}
   ${conta==="oficial"&&pend.length?`<div class="card"><div class="hd"><h3>${L("Câmbios aguardando conversão","Exchanges awaiting conversion","待换汇")}</h3><span class="chip c-amarelo">${pend.length}</span></div><div class="tw"><table><tr><th>${t("data")}</th><th>${t("empresa")}</th><th class="n">${L("Valor USD","USD amount","美元金额")}</th><th>${t("descricao")}</th><th>${t("comprovante")}</th><th>${L("Lançado por","Entered by","录入人")}</th><th></th></tr>
    ${pend.map(r=>`<tr><td class="nw">${fdate(r.data)}</td><td>${esc(r.empresa)}</td><td class="n b">${usd(r.valor)}</td><td>${esc(r.descricao||"")}</td><td>${r.comprovante_path?`<button class="lnk" data-a="arq" data-v="${esc(r.comprovante_path)}">📎 ${t("ver")}</button>`:"—"}</td><td class="mut">${esc(quem(r.criado_por))}</td><td style="text-align:right"><button data-x="finConv" data-v="${r.id}">${L("Informar conversão em RMB","Enter RMB conversion","录入人民币金额")}</button></td></tr>`).join("")}</table></div></div>`:""}
   <div class="card"><div class="toolbar">
@@ -1147,16 +1214,17 @@ function telaExtrato(conta){
    <div class="f"><label>${L("Categoria","Category","类别")}</label><select data-x="ff" data-k="cat"><option value="">${t("todosStatus")}</option>${allCats.map(c=>`<option ${F.cat===c?"selected":""}>${esc(c)}</option>`).join("")}</select></div>
    <div class="f"><label>${t("empresa")}</label><select data-x="ff" data-k="emp"><option value="">${t("todosStatus")}</option>${["BAZZI","LOGBOX","GERAL"].map(e=>`<option value="${e}" ${F.emp===e?"selected":""}>${e==="GERAL"?L("Geral","General","通用"):e}</option>`).join("")}</select></div>
    <div class="f"><label>${t("de")}</label><input type="date" data-x="ff" data-k="de" value="${F.de}"></div><div class="f"><label>${t("para")}</label><input type="date" data-x="ff" data-k="ate" value="${F.ate}"></div>
-   <span class="sp"></span><div class="f"><label>&nbsp;</label><div style="display:flex;gap:8px">${isSuper()?`<button class="sec" data-x="finCats">⚙ ${L("Categorias","Categories","类别")}</button>`:""}<button class="sec" data-x="finCsv">⬇ ${L("Exportar","Export","导出")}</button><button data-x="finNovo">+ ${L("Novo lançamento","New entry","新增记录")}</button></div></div></div></div>
+   <span class="sp"></span><div class="f"><label>&nbsp;</label><div style="display:flex;gap:8px;flex-wrap:wrap"><button class="sec" data-x="finRec">🔁 ${L("Recorrências","Recurring","定期支出")}</button><button class="sec" data-x="finCats">⚙ ${L("Categorias","Categories","类别")}</button><button class="sec" data-x="finCsv">⬇ ${L("Exportar","Export","导出")}</button><button data-x="finNovo">+ ${L("Novo lançamento","New entry","新增记录")}</button></div></div></div></div>
   <div class="card"><div class="hd"><h3>${L("Extrato","Statement","流水")}</h3><span class="sp"></span><span class="mut">${L("Saldo em RMB após cada lançamento","RMB balance after each entry","每笔后人民币余额")}</span></div><div class="tw"><table>
-   <tr><th>${t("data")}</th><th>${L("Categoria","Category","类别")}</th><th>${t("descricao")}</th><th>${t("empresa")}</th><th class="n">${L("Entrada","In","收入")}</th><th class="n">${L("Saída","Out","支出")}</th><th class="n">${t("saldo")}</th><th>${t("comprovante")}</th><th>${t("autor")}</th><th></th></tr>
+   <tr><th>${t("data")}</th><th>${L("Categoria","Category","类别")}</th><th>${t("descricao")}</th><th>${t("empresa")}</th><th class="n">${L("Entrada","In","收入")}</th><th class="n">${L("Saída","Out","支出")}</th><th class="n">${t("saldo")}</th>${conta==="privada"?`<th title="${L("Saídas da privada (exceto pagamento a fornecedores)","Private outflows (except supplier payments)","私账支出（供应商付款除外）")}">${L("Reembolsado","Reimbursed","已报销")}</th>`:""}<th>${t("comprovante")}</th><th>${t("autor")}</th><th></th></tr>
    ${vis.slice().reverse().map(r=>{ const cv=ehCambio(r);
      const desc=cv?(r._pend?`${esc(r.descricao||L("Câmbio","Exchange","换汇"))} · <span class="chip c-amarelo">${L("aguardando conversão","awaiting conversion","待换汇")}</span>`:`${esc(r.descricao||L("Câmbio","Exchange","换汇"))} — ${usd(r.valor)} → ${rmb(r.convertido_rmb)} <span class="mut">(${L("taxa","rate","汇率")} ${fnum(num(r.convertido_rmb)/num(r.valor),4)})</span>`):esc(r.descricao||"");
-     return `<tr><td class="nw">${fdate(r._d)}</td><td><span class="chip ${CORCAT(r.categoria||"")}">${esc(r.categoria||"—")}</span></td><td>${desc}${r.auto?` <span class="mut">(${L("automático","automatic","自动")})</span>`:""}</td><td>${r.empresa==="GERAL"?L("Geral","General","通用"):esc(r.empresa)}</td>
+     return `<tr><td class="nw">${fdate(r._d)}</td><td><span class="chip ${CORCAT(r.categoria||"")}">${esc(r.categoria||"—")}</span></td><td>${desc}${r.auto?` <span class="mut">(${L("automático","automatic","自动")})</span>`:""}${r.recorrencia_id||r.recorrencia_mes?` <span class="chip c-roxo">🔁 ${L("recorrente","recurring","定期")}</span>`:""}</td><td>${r.empresa==="GERAL"?L("Geral","General","通用"):esc(r.empresa)}</td>
       <td class="n ok">${r._e?rmb(r._e):r._usd?usd(r._usd):""}</td><td class="n bad">${r._s?rmb(r._s):""}</td><td class="n b">${rmb(r._saldo)}${cv&&r._pend?`<div class="mut">${usd(r._saldoUsd)}</div>`:""}</td>
+      ${conta==="privada"?`<td>${reembolsavel(r)?`<label class="nw" style="display:inline-flex;gap:6px;align-items:center;cursor:pointer;margin:0" title="${r.reembolsado&&r.reembolsado_em?esc(quem(r.reembolsado_por))+" · "+fdate(String(r.reembolsado_em).slice(0,10)):""}"><input type="checkbox" data-x="finReemb" data-v="${r.id}" ${r.reembolsado?"checked":""}>${r.reembolsado?`<span class="mut" style="font-size:12px">${esc(quem(r.reembolsado_por))}</span>`:""}</label>`:""}</td>`:""}
       <td>${r.comprovante_path?`<button class="lnk" data-a="arq" data-v="${esc(r.comprovante_path)}">📎 ${t("ver")}</button>`:"—"}</td><td class="mut">${esc(quem(r.criado_por))}</td>
-      <td class="nw">${isSuper()&&!r.auto?`<button class="ghost" data-x="finEdit" data-v="${r.id}">✎</button><button class="ghost" data-x="finDel" data-v="${r.id}">🗑</button>`:""}${isSuper()&&cv&&!r._pend?`<button class="ghost" data-x="finConv" data-v="${r.id}" title="${L("Corrigir conversão","Fix conversion","修改换汇")}">⇄</button>`:""}</td></tr>`; }).join("")||`<tr><td colspan="10" class="empty">${L("Nenhum lançamento","No entries","暂无记录")}</td></tr>`}</table></div>
-   <div class="mut" style="padding:10px 14px">${vis.length} ${L("lançamentos","entries","笔")}${isSuper()?"":" · "+L("Editar ou excluir: só o admin1","Edit/delete: admin1 only","编辑/删除：仅 admin1")}</div></div>`;
+      <td class="nw">${!r.auto?`<button class="ghost" data-x="finEdit" data-v="${r.id}">✎</button><button class="ghost" data-x="finDel" data-v="${r.id}">🗑</button>`:""}${cv&&!r._pend?`<button class="ghost" data-x="finConv" data-v="${r.id}" title="${L("Corrigir conversão","Fix conversion","修改换汇")}">⇄</button>`:""}</td></tr>`; }).join("")||`<tr><td colspan="${conta==="privada"?11:10}" class="empty">${L("Nenhum lançamento","No entries","暂无记录")}</td></tr>`}</table></div>
+   <div class="mut" style="padding:10px 14px">${vis.length} ${L("lançamentos","entries","笔")}</div></div>`;
 }
 function modalLanc(conta,l){
   const ed=!!l; let tipo=l?l.tipo:"entrada";
@@ -1225,7 +1293,9 @@ document.addEventListener("click",async e=>{
   else if(x==="ceAplicar"){ const c=ctxE(); c.data=c.box.querySelector("#ceData").value; await ocupado(el,()=>aplicarContagem(c)); }
   else if(x==="contImportar") await ocupado(el,importarContainer);
   else if(x==="contRecarregar"){ await ocupado(el,async()=>{ if(S.contAberto){ await recarregarCont(S.contAberto); render(); } else { S.conts=null; render(); } }); }
-  else if(x==="contAbrir"){ S.contAberto=Number(v); render(); window.scrollTo(0,0); }
+  else if(x==="contAbrir"){ const md=el.closest(".modal"); if(md) md.remove(); S.contAberto=Number(v); render(); window.scrollTo(0,0); }
+  else if(x==="contChegaram"){ modalChegaram(); }
+  else if(x==="cfLimpar"){ const o=S.cf.ord; S.cf=CF0(); S.cf.ord=o; render(); }
   else if(x==="contVoltar"){ S.contAberto=null; render(); }
   else if(x==="ccConf"){ const c=ctxE(); c.itens[i].confirmado=true; renderConfCont(c); }
   else if(x==="ccConfTodas"){ const c=ctxE(); c.itens.forEach(it=>it.confirmado=true); renderConfCont(c); }
@@ -1249,6 +1319,16 @@ document.addEventListener("click",async e=>{
   else if(x==="finRecarregar"){ await ocupado(el,carregarFin); }
   else if(x==="finCsv") exportarCSV(S.conta);
   else if(x==="finCats") modalCats();
+  else if(x==="finRec"){ if(!S.recs) await carregarRecs(); modalRec(S.conta); }
+  else if(x==="recEdit"){ el.closest(".modal")._r(Number(v)); }
+  else if(x==="recNovo"){ el.closest(".modal")._r(); }
+  else if(x==="recPausa"){ const rc=S.recs.find(y=>y.id===Number(v)); await ocupado(null,async()=>{ await api("fin_recorrencias?id=eq."+v,{method:"PATCH",body:{ativo:!rc.ativo}}); rc.ativo=!rc.ativo; }); el.closest(".modal")._r(); if(rc.ativo){ recGeradoEm=0; await carregarFin(); } }
+  else if(x==="recDel"){ if(!confirm(L("Excluir esta recorrência? Os lançamentos já gerados continuam no extrato.","Delete this recurring entry? Entries already generated stay in the statement.","删除此定期支出？已生成的记录会保留。"))) return; await ocupado(null,async()=>{ await api("fin_recorrencias?id=eq."+v,{method:"DELETE"}); S.recs=S.recs.filter(y=>y.id!==Number(v)); }); el.closest(".modal")._r(); }
+  else if(x==="finReemb"){ const val=el.checked; try{ await marcarReemb([Number(v)],val); render(); toast(t("salvo")); }catch(er){ el.checked=!val; toast(traduzErro2(er.message),true); } }
+  else if(x==="reembCat"){ modalReemb(el.dataset.cat); }
+  else if(x==="rbTodos"){ el.closest(".modal").querySelectorAll(".rbSel").forEach(c=>c.checked=el.checked); }
+  else if(x==="rbMarcar"){ const md=el.closest(".modal"); const ids=[...md.querySelectorAll(".rbSel:checked")].map(c=>Number(c.value)); if(!ids.length){ toast(L("Selecione ao menos um","Select at least one","请至少选择一项"),true); return; }
+    await ocupado(el,async()=>{ try{ await marcarReemb(ids,true); md._r(); render(); toast(t("salvo")); }catch(er){ toast(traduzErro2(er.message),true); } }); }
   else if(x==="lTipo"){ el.closest("form")._set(v); }
   else if(x==="catAtivo"){ const c=S.cats.find(y=>y.id===Number(v)); await api("fin_categorias?id=eq."+v,{method:"PATCH",body:{ativo:!c.ativo}}); c.ativo=!c.ativo; el.closest(".modal")._r(); }
   }catch(er){ if(er.message!=="no-session") toast(traduzErro2(er.message),true); }
@@ -1260,6 +1340,7 @@ document.addEventListener("change",async e=>{
   if(x==="ceAlvo"){ ctx.linhas[i].alvo=el.value==="novo"?"novo":Number(el.value); ctx.linhas[i].confirmado=true; renderConfEst(ctx); }
   else if(x==="ccAlvo"){ ctx.itens[i].alvo=el.value; ctx.itens[i].confirmado=true; renderConfCont(ctx); }
   else if(x==="ff"){ S.ff[el.dataset.k]=el.value; render(); }
+  else if(x==="cf"){ S.cf[el.dataset.k]=el.value; render(); }
   else if(x==="contStatus"){ try{ await api("containers?id=eq."+S.contAberto,{method:"PATCH",body:{status:el.value}}); await recarregarCont(S.contAberto); render(); toast(t("salvo")); }catch(er){ toast(traduzErro2(er.message),true); } }
   else if(x==="lCat"){ el.closest("form")._r(); }
   else if(el.name==="agente" && el.value==="__novo"){ const n=prompt(L("Nome do novo agente de carga","New forwarder name","新货代名称")); if(n&&n.trim()){ try{ await api("agentes",{method:"POST",body:{nome:n.trim()}}); }catch(er){} S.agentes=await api("agentes?select=*&order=nome"); const o=document.createElement("option"); o.textContent=n.trim(); o.selected=true; el.insertBefore(o,el.lastElementChild); } else el.value=""; }
@@ -1267,7 +1348,7 @@ document.addEventListener("change",async e=>{
 document.addEventListener("input",e=>{
   const el=e.target;
   if(el.id==="estBusca"||el.id==="contBusca"||(el.dataset.x==="ff"&&el.dataset.k==="busca")){ const pos=el.selectionStart, id=el.id, k=el.dataset.k;
-    if(id==="estBusca") S.estBusca=el.value; else if(id==="contBusca") S.contBusca=el.value; else S.ff.busca=el.value;
+    if(id==="estBusca") S.estBusca=el.value; else if(id==="contBusca") S.cf.busca=el.value; else S.ff.busca=el.value;
     render(); const n=id?document.getElementById(id):document.querySelector('[data-x="ff"][data-k="busca"]'); if(n){ n.focus(); n.setSelectionRange(pos,pos); } }
   else if(el.dataset.x==="ccObs"){ const ctx=el.closest(".modal")._ctx; ctx.itens[Number(el.dataset.i)].obs=el.value; const pos=el.selectionStart; const k=el.dataset.i; renderConfCont(ctx); const n=ctx.box.querySelector(`[data-x="ccObs"][data-i="${k}"]`); if(n){ n.focus(); n.setSelectionRange(pos,pos);} }
   else if(el.form&&el.form.id==="fConv"&&el.name==="rmb"){ el.form.taxa.value=num(el.value)?fnum(num(el.value)/num(el.dataset.usd),4):""; }
@@ -1275,7 +1356,7 @@ document.addEventListener("input",e=>{
 });
 document.addEventListener("submit",async e=>{
   const f=e.target; const btn=f.querySelector("button:not([type=button])");
-  const ids=["fEstEdit","fCont","fGastos","fOcor","fItemQtd","fLanc","fConv","fAgNovo"];
+  const ids=["fEstEdit","fCont","fGastos","fOcor","fItemQtd","fLanc","fConv","fAgNovo","fRec"];
   if(!ids.includes(f.id)&&!f.classList.contains("fAg")&&!f.classList.contains("fCat")&&!f.classList.contains("fCatNovo")) return;
   e.preventDefault(); e.stopImmediatePropagation();
   await ocupado(btn,async()=>{ try{
@@ -1288,6 +1369,11 @@ document.addEventListener("submit",async e=>{
     else if(f.id==="fOcor"){ await api("containers?id=eq."+S.contAberto,{method:"PATCH",body:{ocorrencias:f.ocorrencias.value.trim()||null}}); await recarregarCont(S.contAberto); render(); toast(t("salvo")); }
     else if(f.id==="fItemQtd"){ const aj=f.dataset.vinc==="1"&&f.aj.checked; await rpc("ajustar_item_container",{p_item:Number(f.dataset.id),p_qtd:num(f.q.value),p_ajustar:aj,p_obs:f.obs.value||null}); f.closest(".modal").remove(); await recarregarCont(S.contAberto); S.est=null; render(); toast(t("salvo")); }
     else if(f.id==="fLanc") await salvarLanc(f);
+    else if(f.id==="fRec"){ const valor=num(f.valor.value), dia=Math.round(num(f.dia.value)); if(valor<=0) throw new Error(t("valor")+"?"); if(dia<1||dia>31) throw new Error(L("Dia do mês","Day","日")+"?");
+      if(f.fim.value&&f.fim.value<f.inicio.value) throw new Error(L("Fim antes do início","End before start","结束早于开始"));
+      const body={conta:f.dataset.conta,categoria:f.categoria.value,descricao:f.descricao.value.trim(),empresa:f.empresa.value||"GERAL",moeda:"RMB",valor,dia,inicio:f.inicio.value,fim:f.fim.value||null};
+      if(f.dataset.id) await api("fin_recorrencias?id=eq."+f.dataset.id,{method:"PATCH",body}); else await api("fin_recorrencias",{method:"POST",body});
+      await carregarRecs(); const md=f.closest(".modal"); md._r(); recGeradoEm=0; await carregarFin(); toast(t("salvo")); }
     else if(f.id==="fConv"){ await rpc("converter_cambio",{p_id:Number(f.dataset.id),p_rmb:num(f.rmb.value),p_data:f.data.value}); f.closest(".modal").remove(); await carregarFin(); toast(t("salvo")); }
     else if(f.classList.contains("fAg")){ await api("agentes?id=eq."+f.dataset.id,{method:"PATCH",body:{nome:f.n.value.trim()}}); S.agentes=await api("agentes?select=*&order=nome"); f.closest(".modal")._r(); toast(t("salvo")); }
     else if(f.id==="fAgNovo"){ await api("agentes",{method:"POST",body:{nome:f.n.value.trim()}}); S.agentes=await api("agentes?select=*&order=nome"); f.closest(".modal")._r(); }
@@ -1344,7 +1430,8 @@ function telaFechamento(conta){
   const antes=linhas.filter(x=>x.mes<mes).reduce((s,x)=>s+(x.tipo==="entrada"?x.rmb:-x.rmb),0);
   const E=blocoFech("↓ "+L("Entradas","Inflows","收入"),"var(--ok)",linhas,"entrada",mes,conta), Sd=blocoFech("↑ "+L("Saídas","Outflows","支出"),"var(--bad)",linhas,"saida",mes,conta);
   const fim=antes+E.tot-Sd.tot, pendUsd=linhas.filter(x=>x.mes===mes).reduce((s,x)=>s+x.usdPend,0);
-  const res=`<div class="fb"><div class="fbh" style="border-top-color:var(--pri)">= ${L("Resultado do mês","Month result","本月结果")}</div>
+  const saldoLinha=conta==="oficial"?`<div class="card" style="padding:10px 16px;display:flex;gap:18px;flex-wrap:wrap;align-items:center;font-size:14px"><span class="mut">${L("Para conferir com o banco","For bank reconciliation","用于银行对账")}:</span><span>${L("Saldo no início do mês","Opening balance","月初余额")} <b>${rmb(antes)}</b></span><span class="mut">·</span><span>${L("Saldo no fim do mês","Closing balance","月末余额")} <b>${rmb(fim)}</b></span>${pendUsd?`<span class="chip c-amarelo">${L("Câmbio a converter","Exchange to convert","待换汇")}: ${usd(pendUsd)}</span>`:""}</div>`:"";
+  const _resAntigo=`<div class="fb"><div class="fbh" style="border-top-color:var(--pri)">= ${L("Resultado do mês","Month result","本月结果")}</div>
     <div class="fl"><span>${L("Saldo inicial do mês","Opening balance","月初余额")}</span><b>${rmb(antes)}</b></div>
     <div class="fl"><span>+ ${L("Entradas","Inflows","收入")}</span><b class="ok">${rmb(E.tot)}</b></div>
     <div class="fl"><span>− ${L("Saídas","Outflows","支出")}</span><b class="bad">${rmb(Sd.tot)}</b></div>
@@ -1362,14 +1449,14 @@ function telaFechamento(conta){
   return `<div class="card"><div class="toolbar"><div class="f"><label>${L("Mês","Month","月份")}</label><input type="month" data-x="fechMes" value="${mes}"></div>
      <div class="f"><label>&nbsp;</label><div style="display:flex;gap:6px"><button class="sec" data-x="fechNav" data-v="-1">‹</button><button class="sec" data-x="fechNav" data-v="1">›</button></div></div>
      <span class="sp"></span><div class="mut" style="max-width:420px">${L("Tudo vem do extrato. O câmbio entra no mês em que foi lançado, com o valor convertido em RMB.","Everything comes from the statement. Exchanges count in the month they were entered, at the converted RMB value.","所有数据来自流水。换汇按录入月份计入（人民币金额）。")}</div></div></div>
-   <div class="fgrid">${E.html}${Sd.html}${res}</div>
+   ${saldoLinha}<div class="fgrid" style="grid-template-columns:1fr 1fr">${E.html}${Sd.html}</div>
    <div class="card"><div class="hd"><h3>${L("Visão do ano","Year view","年度概览")}</h3><span class="sp"></span><select data-x="fechAno" style="width:auto">${anos.map(a=>`<option ${a===ano?"selected":""}>${a}</option>`).join("")}</select></div>
    <div class="tw"><table class="ano"><tr><th>${L("Categoria","Category","类别")}</th>${meses.map(m=>`<th class="n">${MESES[lang][Number(m.slice(5))-1]}</th>`).join("")}<th class="n">${L("Total","Total","合计")}</th></tr>
     <tr class="sec-row"><td colspan="14">↓ ${L("Entradas","Inflows","收入")}</td></tr>${catsAno("entrada").map(c=>linhaAno("entrada",c)).join("")}
     <tr class="tot-row"><td>${L("Total entradas","Total inflows","收入合计")}</td>${te.map(v=>`<td class="n">${fnum(v,0)}</td>`).join("")}<td class="n">${fnum(te.reduce((a,b)=>a+b,0),0)}</td></tr>
     <tr class="sec-row"><td colspan="14">↑ ${L("Saídas","Outflows","支出")}</td></tr>${catsAno("saida").map(c=>linhaAno("saida",c)).join("")}
     <tr class="tot-row"><td>${L("Total saídas","Total outflows","支出合计")}</td>${ts.map(v=>`<td class="n">${fnum(v,0)}</td>`).join("")}<td class="n">${fnum(ts.reduce((a,b)=>a+b,0),0)}</td></tr>
-    <tr class="tot-row res"><td>${L("Resultado","Result","结果")}</td>${te.map((v,i)=>`<td class="n ${v-ts[i]<0?"bad":"ok"}">${fnum(v-ts[i],0)}</td>`).join("")}<td class="n">${fnum(te.reduce((a,b)=>a+b,0)-ts.reduce((a,b)=>a+b,0),0)}</td></tr></table></div>
+</table></div>
    <div class="mut" style="padding:10px 14px">${L("Valores em ¥ (RMB). Clique num valor para ver os lançamentos.","Values in ¥ (RMB). Click a value to see the entries.","金额为人民币。点击金额查看明细。")}</div></div>`;
 }
 function modalFechDet(conta,tipo,cat,mes){
@@ -1377,7 +1464,7 @@ function modalFechDet(conta,tipo,cat,mes){
   const tot=l.reduce((s,x)=>s+x.rmb,0);
   modal(`<div class="mh2"><h3>${esc(cat)} · ${nomeMes(mes)}</h3><span class="sp"></span><b>${rmb(tot)}</b><button class="ghost" data-a="fecharModal">✕</button></div><div class="mb"><div class="tw"><table>
    <tr><th>${t("data")}</th><th>${t("descricao")}</th><th>${t("empresa")}</th><th class="n">${t("valor")}</th><th>${t("comprovante")}</th><th>${t("autor")}</th></tr>
-   ${l.map(x=>{const r=x.l; return `<tr><td class="nw">${fdate(r.data)}</td><td>${esc(r.descricao||"—")}${ehCambio(r)?`<div class="mut">${usd(r.valor)}${r.convertido_rmb!=null?` → ${rmb(r.convertido_rmb)} (${fdate(r.convertido_em)})`:` · ${L("aguardando conversão","awaiting conversion","待换汇")}`}</div>`:""}${r.auto?` <span class="mut">(${L("automático","automatic","自动")})</span>`:""}</td><td>${r.empresa==="GERAL"?L("Geral","General","通用"):esc(r.empresa)}</td><td class="n b">${ehCambio(r)&&r.convertido_rmb==null?usd(r.valor):rmb(x.rmb)}</td><td>${r.comprovante_path?`<button class="lnk" data-a="arq" data-v="${esc(r.comprovante_path)}">📎 ${t("ver")}</button>`:"—"}</td><td class="mut">${esc(quem(r.criado_por))}</td></tr>`;}).join("")}</table></div></div>`,true);
+   ${l.map(x=>{const r=x.l; return `<tr><td class="nw">${fdate(r.data)}</td><td>${esc(r.descricao||"—")}${ehCambio(r)?`<div class="mut">${usd(r.valor)}${r.convertido_rmb!=null?` → ${rmb(r.convertido_rmb)} (${fdate(r.convertido_em)})`:` · ${L("aguardando conversão","awaiting conversion","待换汇")}`}</div>`:""}${r.auto?` <span class="mut">(${L("automático","automatic","自动")})</span>`:""}${r.recorrencia_id||r.recorrencia_mes?` <span class="chip c-roxo">🔁 ${L("recorrente","recurring","定期")}</span>`:""}</td><td>${r.empresa==="GERAL"?L("Geral","General","通用"):esc(r.empresa)}</td><td class="n b">${ehCambio(r)&&r.convertido_rmb==null?usd(r.valor):rmb(x.rmb)}</td><td>${r.comprovante_path?`<button class="lnk" data-a="arq" data-v="${esc(r.comprovante_path)}">📎 ${t("ver")}</button>`:"—"}</td><td class="mut">${esc(quem(r.criado_por))}</td></tr>`;}).join("")}</table></div></div>`,true);
 }
 
 // ================== DASHBOARD ==================
@@ -1437,7 +1524,7 @@ function telaDash(){
   const ind=emp=>{ const C=D.conts.filter(c=>!emp||c.empresa===emp), PD=cp.filter(p=>!emp||p.empresa===emp), PR=D.prods.filter(p=>!emp||p.empresa===emp);
     const cx=PR.reduce((s,p)=>s+(p.qtd_caixa?num(p.qtd)/num(p.qtd_caixa):0),0), cbm=PR.reduce((s,p)=>s+(p.qtd_caixa&&p.cx_l?num(p.qtd)/num(p.qtd_caixa)*p.cx_l*p.cx_w*p.cx_h/1e6:0),0);
     const ult=D.cont.find(c=>!emp||c.empresa===emp);
-    return {cPer:C.filter(c=>noPer(c.data_carregamento)).length, cMes:C.filter(c=>(c.data_carregamento||"").startsWith(h.slice(0,7))).length, cCar:C.filter(c=>c.status==="carregado").length, cTra:C.filter(c=>c.status==="em_transito").length,
+    return {cPer:C.filter(c=>noPer(c.data_carregamento)).length, cMes:C.filter(c=>(c.data_carregamento||"").startsWith(h.slice(0,7))).length, cCar:C.filter(c=>c.status==="carregado").length,
       pAb:PD.filter(p=>!p._c.completo).length, pFab:PD.filter(p=>(p.status||[]).includes("fabricando")).length, pCam:PD.filter(p=>(p.status||[]).includes("a_caminho")).length, pPag:PD.reduce((s,p)=>s+Math.max(0,p._c.total-p._c.pago),0),
       pcs:PR.reduce((s,p)=>s+num(p.qtd),0), cx, cbm, ult:ult&&ult.data_contagem}; };
   const I={BAZZI:ind("BAZZI"),LOGBOX:ind("LOGBOX"),T:ind(null)};
@@ -1467,7 +1554,7 @@ function telaDash(){
     ${pend.length?pend.map(p=>`<div class="dn" data-x="dashGo" data-v="${p[3]}"><span style="font-size:18px">${p[1]}</span><div style="flex:1"><b>${p[0]}</b> ${p[2]}</div><span class="mut">›</span></div>`).join(""):`<div class="bd ok">${L("Nada pendente","Nothing pending","没有待办")} ✓</div>`}</div></div>
   <div class="dgrid3">
    <div class="card"><div class="hd"><h3>🚢 ${L("Contêineres","Containers","货柜")}</h3></div><div class="tw"><table><tr><th></th><th class="n">BAZZI</th><th class="n">LOGBOX</th><th class="n">Total</th></tr>
-    ${linhaInd(L("No período","In period","期间"),"cPer",n0)}${linhaInd(L("Neste mês","This month","本月"),"cMes",n0)}${linhaInd(L("Carregados","Loaded","已装柜"),"cCar",n0)}${linhaInd(L("Em trânsito","In transit","运输中"),"cTra",n0)}</table></div></div>
+    ${linhaInd(L("No período","In period","期间"),"cPer",n0)}${linhaInd(L("Neste mês","This month","本月"),"cMes",n0)}${linhaInd(L("Carregados","Loaded","已装柜"),"cCar",n0)}</table></div></div>
    <div class="card"><div class="hd"><h3>📦 ${t("pedidos")}</h3></div><div class="tw"><table><tr><th></th><th class="n">BAZZI</th><th class="n">LOGBOX</th><th class="n">Total</th></tr>
     ${linhaInd(L("Abertos","Open","进行中"),"pAb",n0)}${linhaInd(t("st_fabricando"),"pFab",n0)}${linhaInd(t("st_a_caminho"),"pCam",n0)}${linhaInd(L("A pagar (¥)","To pay (¥)","待付(¥)"),"pPag",k)}</table></div></div>
    <div class="card"><div class="hd"><h3>🏷 ${t("estoque")}</h3></div><div class="tw"><table><tr><th></th><th class="n">BAZZI</th><th class="n">LOGBOX</th><th class="n">Total</th></tr>
@@ -1516,7 +1603,7 @@ document.addEventListener("change",async e=>{
   const a=e.target.dataset.a;
   if(a==="lang"){ lang=e.target.value; lsSet("hc_lang",lang); render(); }
   else if(a==="filtro"){ S.filtro=e.target.value; render(); }
-  else if(a==="ordem"){ S.ordem=e.target.value; lsSet("hc_ordem",S.ordem); render(); }
+  else if(a==="ordem"){ S.ordem=e.target.value; render(); }
   else if(a==="de"){ S.de=e.target.value; render(); }
   else if(a==="ate"){ S.ate=e.target.value; render(); }
 });
@@ -1533,7 +1620,7 @@ document.addEventListener("click",async e=>{
   const el=e.target.closest("[data-a]"); if(!el) { const img=e.target.closest("img[data-foto]"); if(img&&img.src) window.open(img.src,"_blank"); return; }
   const a=el.dataset.a, v=el.dataset.v;
   if(el.tagName==="SELECT"||(el.tagName==="INPUT"&&el.type==="date")) return;
-  if(a==="nav"){ const aba=el.dataset.aba; let sub=el.dataset.sub||"pedidos"; if(aba==="FIN"){ S.conta=sub; lsSet("hc_conta",sub); S.ff={busca:"",tipo:"",cat:"",emp:"",de:"",ate:""}; sub=""; } if(aba==="DASH"){ S.dash=null; } const mudou=aba!==S.aba; S.aba=aba; S.sub=sub; lsSet("hc_aba",aba); S.aberto=null; S.contAberto=null; S.extra=null; S.editItens=false; S.menu=false; if(mudou){ S.est=null; S.conts=null; }
+  if(a==="nav"){ const aba=el.dataset.aba; let sub=el.dataset.sub||"pedidos"; if(aba==="FIN"){ S.conta=sub; lsSet("hc_conta",sub); S.ff={busca:"",tipo:"",cat:"",emp:"",de:"",ate:""}; sub=""; } if(aba==="DASH"){ S.dash=null; } const mudou=aba!==S.aba; S.aba=aba; S.sub=sub; lsSet("hc_aba",aba); S.aberto=null; S.contAberto=null; S.extra=null; S.editItens=false; S.menu=false; if(mudou){ S.est=null; S.conts=null; } if(sub==="pedidos") S.ordem="dp_asc"; if(sub==="containers") S.cf=CF0();
     if(aba!=="FIN" && sub==="pedidos" && (mudou||!S.carregadoEm)){ S.pedidos=[]; S.carregadoEm=null; render(); await carregarPedidos(); } render(); }
   else if(a==="menu"){ S.menu=!S.menu; render(); }
   else if(a==="sino"){ if(np.style.display==="block") np.style.display="none"; else { renderPainel(); np.style.display="block"; carregarNotifs(); } }
@@ -1630,7 +1717,7 @@ async function iniciar(){
   S.aba="DASH"; S.sub="dash";
   render();
   await Promise.all([carregarPerfis(),carregarBase()]);
-  render(); carregarNotifs();
+  render(); carregarNotifs(); gerarRec();
   clearInterval(pollT); pollT=setInterval(()=>{ if(sess && !document.hidden) carregarNotifs(); },60000);
 }
 let ultimoRefresh=Date.now(), sujo=false;
