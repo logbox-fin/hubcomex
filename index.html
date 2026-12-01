@@ -1174,7 +1174,7 @@ function modalRec(conta){
        <td>${fim?`<span class="chip c-cinza">${L("Encerrada","Ended","已结束")}</span>`:x.ativo?`<span class="chip c-verde">${L("Ativa","Active","启用")}</span>`:`<span class="chip c-amarelo">${L("Pausada","Paused","暂停")}</span>`}</td>
        <td class="nw"><button class="ghost" data-x="recEdit" data-v="${x.id}" title="${L("Editar","Edit","编辑")}">✎</button><button class="ghost" data-x="recPausa" data-v="${x.id}" >${x.ativo?L("Pausar","Pause","暂停"):L("Retomar","Resume","恢复")}</button><button class="ghost" data-x="recDel" data-v="${x.id}" title="${L("Excluir","Delete","删除")}">🗑</button></td></tr>`; }).join("")||`<tr><td colspan="9" class="empty">${L("Nenhuma recorrência","No recurring entries","暂无定期支出")}</td></tr>`}</table></div>
      <h3 style="font-family:var(--fH);margin:18px 0 8px">${e?L("Editar recorrência","Edit recurring","编辑定期支出"):L("Nova recorrência","New recurring","新增定期支出")}</h3>
-     <form id="fRec" data-conta="${conta}" data-id="${e?e.id:""}"><div class="frm">
+     <form id="fRecor" data-conta="${conta}" data-id="${e?e.id:""}"><div class="frm">
       <div class="full"><label>${t("descricao")} *</label><input name="descricao" value="${esc(e?e.descricao:"")}" required placeholder="${L("Ex.: Aluguel do galpão","E.g.: Warehouse rent","例：仓库租金")}"></div>
       <div><label>${L("Categoria","Category","类别")} *</label><select name="categoria">${cats.map(c=>`<option ${e&&e.categoria===c.nome?"selected":""}>${esc(c.nome)}</option>`).join("")}${e&&!cats.some(c=>c.nome===e.categoria)?`<option selected>${esc(e.categoria)}</option>`:""}</select></div>
       <div><label>${t("empresa")}</label><select name="empresa"><option value="GERAL">${L("Geral","General","通用")}</option>${["BAZZI","LOGBOX"].map(x=>`<option ${e&&e.empresa===x?"selected":""}>${x}</option>`).join("")}</select></div>
@@ -1356,7 +1356,7 @@ document.addEventListener("input",e=>{
 });
 document.addEventListener("submit",async e=>{
   const f=e.target; const btn=f.querySelector("button:not([type=button])");
-  const ids=["fEstEdit","fCont","fGastos","fOcor","fItemQtd","fLanc","fConv","fAgNovo","fRec"];
+  const ids=["fEstEdit","fCont","fGastos","fOcor","fItemQtd","fLanc","fConv","fAgNovo","fRecor"];
   if(!ids.includes(f.id)&&!f.classList.contains("fAg")&&!f.classList.contains("fCat")&&!f.classList.contains("fCatNovo")) return;
   e.preventDefault(); e.stopImmediatePropagation();
   await ocupado(btn,async()=>{ try{
@@ -1369,7 +1369,7 @@ document.addEventListener("submit",async e=>{
     else if(f.id==="fOcor"){ await api("containers?id=eq."+S.contAberto,{method:"PATCH",body:{ocorrencias:f.ocorrencias.value.trim()||null}}); await recarregarCont(S.contAberto); render(); toast(t("salvo")); }
     else if(f.id==="fItemQtd"){ const aj=f.dataset.vinc==="1"&&f.aj.checked; await rpc("ajustar_item_container",{p_item:Number(f.dataset.id),p_qtd:num(f.q.value),p_ajustar:aj,p_obs:f.obs.value||null}); f.closest(".modal").remove(); await recarregarCont(S.contAberto); S.est=null; render(); toast(t("salvo")); }
     else if(f.id==="fLanc") await salvarLanc(f);
-    else if(f.id==="fRec"){ const valor=num(f.valor.value), dia=Math.round(num(f.dia.value)); if(valor<=0) throw new Error(t("valor")+"?"); if(dia<1||dia>31) throw new Error(L("Dia do mês","Day","日")+"?");
+    else if(f.id==="fRecor"){ const valor=num(f.valor.value), dia=Math.round(num(f.dia.value)); if(valor<=0) throw new Error(t("valor")+"?"); if(dia<1||dia>31) throw new Error(L("Dia do mês","Day","日")+"?");
       if(f.fim.value&&f.fim.value<f.inicio.value) throw new Error(L("Fim antes do início","End before start","结束早于开始"));
       const body={conta:f.dataset.conta,categoria:f.categoria.value,descricao:f.descricao.value.trim(),empresa:f.empresa.value||"GERAL",moeda:"RMB",valor,dia,inicio:f.inicio.value,fim:f.fim.value||null};
       if(f.dataset.id) await api("fin_recorrencias?id=eq."+f.dataset.id,{method:"PATCH",body}); else await api("fin_recorrencias",{method:"POST",body});
