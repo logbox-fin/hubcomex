@@ -67,9 +67,9 @@ a{color:var(--pri)}
 
 /* componentes */
 .card{background:var(--card);border-radius:var(--r);box-shadow:var(--sh);border:1px solid var(--ln);margin-bottom:16px}
-.card>.hd{display:flex;align-items:center;gap:10px;padding:14px 18px;border-bottom:1px solid var(--ln2)}
-.card>.hd h3{margin:0;font-family:var(--fH);font-size:18px;font-weight:700;letter-spacing:.2px}
-.card>.bd{padding:16px 18px}
+.card .hd{display:flex;align-items:center;gap:10px;padding:14px 18px;border-bottom:1px solid var(--ln2)}
+.card .hd h3{margin:0;font-family:var(--fH);font-size:18px;font-weight:700;letter-spacing:.2px}
+.card .bd{padding:16px 18px}
 .toolbar{display:flex;gap:10px;flex-wrap:wrap;align-items:flex-end;padding:14px 18px}
 .toolbar .f{display:flex;flex-direction:column}
 .toolbar .f label{margin-bottom:4px}
@@ -442,9 +442,10 @@ function render(){
   else if(S.aberto){ const p=S.pedidos.find(x=>x.id===S.aberto); corpo=telaPedido(p); titulo=`<h1><span class="crumb">${S.aba} / ${t("pedidos")} /</span> ${esc(p?p.nome_pedido:"")}</h1>`; }
   else { corpo=telaLista(); titulo=`<h1><span class="crumb">${S.aba} /</span> ${t("pedidos")}</h1>`; }
   app.innerHTML = `<div class="app">${sidebar()}<div class="ovl ${S.menu?"open":""}" data-a="menu"></div><div class="main">
-    <div class="topbar"><button class="burger" data-a="menu">☰</button>${titulo}<span class="sp"></span><span id="bellBox">${sino()}</span></div>
+    <div class="topbar"><button class="burger" data-a="menu">☰</button>${titulo}<span class="sp"></span><button class="bell" data-x="refreshAll" title="${t("atualizar")}">↻</button><span id="bellBox">${sino()}</span></div>
     <div class="content">${corpo}</div></div></div>`;
   if(S.aberto && S.sub==="pedidos" && S.aba!=="FIN") posRenderPedido();
+  sujo=false;
 }
 function seletorLang(estilo){return `<select data-a="lang" ${estilo||""}>${["pt","en","zh"].map(l=>`<option value="${l}" ${l===lang?"selected":""}>${{pt:"Português",en:"English",zh:"中文"}[l]}</option>`).join("")}</select>`}
 function sidebar(){
@@ -495,7 +496,7 @@ function telaLista(){
     ${S.de||S.ate||S.filtro||S.busca?`<div class="f"><label>&nbsp;</label><button class="ghost" data-a="limpar">✕ ${t("limpar")}</button></div>`:""}
     <span class="sp"></span>
     <div class="f"><label>&nbsp;</label><div style="display:flex;gap:8px"><div class="seg"><button class="${S.modo==="tabela"?"on":""}" data-a="modo" data-v="tabela">☰ ${t("tabela")}</button><button class="${S.modo==="cards"?"on":""}" data-a="modo" data-v="cards">▦ ${t("cartoes")}</button></div>
-    <button class="sec" data-a="recarregar">↻</button><button data-a="novo">+ ${t("novoPedido")}</button></div></div></div></div>`;
+    <button data-a="novo">+ ${t("novoPedido")}</button></div></div></div></div>`;
   if(!lista.length) return bannerOffline()+toolbar+`<div class="card"><div class="empty">${S.carregadoEm||S.offline?t("nenhumPedido"):t("carregando")}</div></div>`;
   if(S.modo==="cards") return bannerOffline()+toolbar+`<div class="mut" style="margin:0 2px 10px">${lista.length} ${t("ped")}</div><div class="grid-cards">${lista.map(cardPedido).join("")}</div>`;
   return bannerOffline()+toolbar+`<div class="card"><div class="tw"><table><tr><th>${t("nomeCurto")}</th><th>${t("fabrica")}</th><th>${t("dataPedido")}</th><th>${t("previsao")}</th><th class="n">${t("total")}</th><th>${t("pago")}</th><th>${t("recebido")}</th><th>${t("status")}</th></tr>
@@ -520,7 +521,7 @@ function cardPedido(p){
 function telaPedido(p){
   if(!p){ S.aberto=null; return telaLista(); }
   const c=calc(p);
-  return bannerOffline()+`<div style="display:flex;gap:8px;margin-bottom:14px"><button class="sec" data-a="voltar">${t("voltar")}</button><button class="sec" data-a="recarregar">↻ ${t("atualizar")}</button><span class="sp"></span><button class="dang" data-a="delPedido">${t("excluirPedido")}</button></div>
+  return bannerOffline()+`<div style="display:flex;gap:8px;margin-bottom:14px"><button class="sec" data-a="voltar">${t("voltar")}</button><span class="sp"></span><button class="dang" data-a="delPedido">${t("excluirPedido")}</button></div>
   <div class="card"><div class="ph"><div style="flex:1;min-width:240px"><h2>${esc(p.nome_pedido)}</h2><div class="sub">${esc(p.empresa)} · ${esc(p.fabrica||"—")} · ${p.moeda} · ${t("dataPedido")}: ${fdate(p.data_pedido)}</div>
    <div class="chips" style="margin-top:10px">${chipsStatus(p,c)}</div></div></div>
    <div class="kpis"><div class="kpi"><div class="l">${t("total")}</div><div class="v">${money(c.total,p.moeda)}</div></div>
@@ -528,7 +529,7 @@ function telaPedido(p){
    <div class="kpi"><div class="l">${t("faltaPagar")}</div><div class="v">${money(Math.max(0,c.total-c.pago),p.moeda)}</div></div>
    <div class="kpi"><div class="l">${t("recebido")}</div><div class="v">${Math.round(c.pctRec)}%</div></div>
    <div class="kpi"><div class="l">${t("previsao")}</div><div class="v ${c.atrasado?"bad":""}">${fdate(p.previsao_entrega)}</div></div></div></div>
-  ${secDados(p)}${secStatus(p)}${secItens(p,c)}${secPagamentos(p,c)}${secEstornos(p)}${secPrevisao(p)}${secRecebimento(p,c)}${secConversa(p)}${secHistorico(p)}`;
+  ${secDados(p)}${secStatus(p)}${secItens(p,c)}${secPagamentos(p,c)}${(p.pedido_estornos||[]).length||S.estornoAberto===p.id?secEstornos(p):""}${secPrevisao(p)}${secRecebimento(p,c)}${secConversa(p)}${secHistorico(p)}`;
 }
 function secDados(p){
   const ext=(p.anexo_nome||"").split(".").pop().toUpperCase().slice(0,4);
@@ -566,7 +567,7 @@ function linhaItemEdit(i,rec){
 function secPagamentos(p,c){
   const pags=(p.pedido_pagamentos||[]).slice().sort((a,b)=>(a.data>b.data?1:a.data<b.data?-1:0)||a.id-b.id);
   const comp = c.total>0 && c.pago>=c.total-0.005;
-  return `<div class="card"><div class="hd"><h3>${t("pagamentos")}</h3>${comp?`<span class="chip c-verde">✓ ${t("completo")}</span>`:""}<span class="sp"></span><span class="mut">${money(c.pago,p.moeda)} / ${money(c.total,p.moeda)}</span></div>
+  return `<div class="card"><div class="hd"><h3>${t("pagamentos")}</h3>${comp?`<span class="chip c-verde">✓ ${t("completo")}</span>`:""}<span class="sp"></span><span class="mut">${money(c.pago,p.moeda)} / ${money(c.total,p.moeda)}</span>${(p.pedido_estornos||[]).length||S.estornoAberto===p.id?"":`<button class="sec" data-x="abrirEstorno" style="margin-left:10px">↩ ${L("Ocorreu estorno","Refund happened","发生退款")}</button>`}</div>
    <div class="bd" style="padding-bottom:6px"><div class="pcell"><div class="prog g" style="flex:1;height:8px"><i style="width:${c.pctPago}%"></i></div><span>${Math.round(c.pctPago)}%</span></div></div>
    ${pags.length?`<div class="tw"><table><tr><th>${t("data")}</th><th class="n">%</th><th class="n">${t("valor")}</th><th>${t("conta")}</th><th>${t("comprovante")}</th><th>${t("autor")}</th><th></th></tr>
    ${pags.map(x=>`<tr><td>${fdate(x.data)}</td><td class="n">${x.percentual!=null?r2(x.percentual)+"%":"—"}</td><td class="n b">${money(x.valor,p.moeda)}</td><td><span class="chip ${x.conta==="oficial"?"c-azul":"c-roxo"}">${t(x.conta)}</span></td><td>${x.comprovante_path?`<button class="lnk" data-a="arq" data-v="${esc(x.comprovante_path)}">📎 ${t("ver")}</button>`:"—"}</td><td class="mut">${esc(quem(x.criado_por))}</td><td><button class="ghost" data-a="delPag" data-v="${x.id}">✕</button></td></tr>`).join("")}</table></div>`:""}
@@ -830,7 +831,7 @@ function telaEstoque(){
     <div class="kpi"><div class="l">${L("Caixas","Cartons","箱数")}</div><div class="v">${fnum(tcx,0)}</div></div>
     <div class="kpi"><div class="l">CBM · ${L("Peso bruto","Gross weight","毛重")}</div><div class="v">${fnum(tcbm,2)}</div><div class="mut">${fnum(tgw,0)} kg</div></div></div></div>
   <div class="card"><div class="toolbar"><div class="f" style="flex:1 1 260px"><label>&nbsp;</label><input id="estBusca" placeholder="🔍 ${L("Buscar SKU, cor, nome…","Search SKU, color, name…","搜索 SKU、颜色、名称…")}" value="${esc(S.estBusca)}"></div>
-    <span class="sp"></span><div class="f"><label>&nbsp;</label><div style="display:flex;gap:8px"><button class="sec" data-x="estHist">🕘 ${L("Histórico","History","记录")}</button><button class="sec" data-x="estRecarregar">↻</button><button data-x="estImportar">⬆ ${L("Importar planilha","Import spreadsheet","导入表格")}</button></div></div></div></div>
+    <span class="sp"></span><div class="f"><label>&nbsp;</label><div style="display:flex;gap:8px"><button class="sec" data-x="estHist">🕘 ${L("Histórico","History","记录")}</button><button data-x="estImportar">⬆ ${L("Importar planilha","Import spreadsheet","导入表格")}</button></div></div></div></div>
   <div class="card"><div class="tw"><table><tr><th>SKU</th><th>${t("espec")}</th><th>${L("Nome","Name","名称")}</th><th class="n">${L("Peças","Pieces","件数")}</th><th class="n">${L("Caixas","Cartons","箱数")}</th><th class="n">${L("Pçs/cx","Pcs/ctn","每箱")}</th><th class="n">${L("Caixa (cm)","Carton (cm)","箱规(cm)")}</th><th class="n">CBM</th><th class="n">${L("Peso bruto (kg)","G.W. (kg)","毛重(kg)")}</th></tr>
   ${linhas||`<tr><td colspan="9" class="empty">${L("Nenhum produto com estoque","No products in stock","暂无库存")}</td></tr>`}</table></div>
   <div class="mut" style="padding:10px 14px">${L("Produtos com saldo zero não aparecem. Clique num produto para editar.","Zero-stock products are hidden. Click a product to edit.","零库存不显示。点击产品可编辑。")}</div></div>`;
@@ -922,7 +923,7 @@ function telaContainers(){
   const b=S.contBusca.trim().toLowerCase();
   const l=S.conts.lista.filter(c=>!b||[c.referencia,c.numero,c.bl,c.so_booking,c.agente,c.lacre].concat((c.container_itens||[]).map(i=>i.sku)).join(" ").toLowerCase().includes(b));
   return `<div class="card"><div class="toolbar"><div class="f" style="flex:1 1 260px"><label>&nbsp;</label><input id="contBusca" placeholder="🔍 ${L("Buscar referência, contêiner, B/L, SKU…","Search reference, container, B/L, SKU…","搜索编号、柜号、提单、SKU…")}" value="${esc(S.contBusca)}"></div>
-   <span class="sp"></span><div class="f"><label>&nbsp;</label><div style="display:flex;gap:8px"><button class="sec" data-x="agentes">🚢 ${L("Agentes de carga","Forwarders","货代")}</button><button class="sec" data-x="contRecarregar">↻</button><button data-x="contImportar">⬆ ${L("Importar packing list","Import packing list","导入装箱单")}</button></div></div></div></div>
+   <span class="sp"></span><div class="f"><label>&nbsp;</label><div style="display:flex;gap:8px"><button class="sec" data-x="agentes">🚢 ${L("Agentes de carga","Forwarders","货代")}</button><button data-x="contImportar">⬆ ${L("Importar packing list","Import packing list","导入装箱单")}</button></div></div></div></div>
    <div class="card"><div class="tw"><table><tr><th>${L("Referência","Reference","编号")}</th><th>${t("status")}</th><th>${L("Carregamento","Loading","装柜日期")}</th><th>ETD</th><th>ETA</th><th>${L("Agente","Forwarder","货代")}</th><th>${L("Contêiner","Container","柜号")}</th><th class="n">${L("Caixas","Ctns","箱数")}</th><th class="n">CBM</th><th class="n">G.W. (kg)</th><th class="n">${t("valor")}</th></tr>
    ${l.map(c=>`<tr class="click" data-x="contAbrir" data-v="${c.id}"><td class="b">${esc(c.referencia)}</td><td>${chipC(c.status)}${c.ocorrencias?` <span class="chip c-red" title="${esc(c.ocorrencias)}">⚠</span>`:""}</td><td class="nw">${fdate(c.data_carregamento)}</td><td class="nw">${fdate(c.etd)}</td><td class="nw">${fdate(c.eta)}</td><td>${esc(c.agente||"—")}</td><td>${esc(c.numero||"—")}</td><td class="n">${fnum(c.total_caixas,0)}</td><td class="n">${fnum(c.total_cbm,2)}</td><td class="n">${fnum(c.total_gw,1)}</td><td class="n b">${c.valor_rmb!=null?rmb(c.valor_rmb):"—"}</td></tr>`).join("")||`<tr><td colspan="11" class="empty">${L("Nenhum contêiner ainda","No containers yet","暂无货柜")}</td></tr>`}</table></div>
    <div class="mut" style="padding:10px 14px">${l.length} ${L("contêineres","containers","个货柜")}</div></div>`;
@@ -933,7 +934,7 @@ function telaContainer(c){
   if(!c){ S.contAberto=null; return telaContainers(); }
   const itens=(c.container_itens||[]).slice().sort((a,b)=>a.ordem-b.ordem);
   const tot=itens.reduce((s,i)=>({cx:s.cx+num(i.caixas),cbm:s.cbm+num(i.cbm),gw:s.gw+num(i.gw),v:s.v+num(i.valor)}),{cx:0,cbm:0,gw:0,v:0});
-  return `<div style="display:flex;gap:8px;margin-bottom:14px"><button class="sec" data-x="contVoltar">← ${L("Contêineres","Containers","货柜")}</button><button class="sec" data-x="contRecarregar">↻ ${t("atualizar")}</button><span class="sp"></span><button class="dang" data-x="contExcluir">${L("Excluir contêiner","Delete container","删除货柜")}</button></div>
+  return `<div style="display:flex;gap:8px;margin-bottom:14px"><button class="sec" data-x="contVoltar">← ${L("Contêineres","Containers","货柜")}</button><span class="sp"></span><button class="dang" data-x="contExcluir">${L("Excluir contêiner","Delete container","删除货柜")}</button></div>
   <div class="card"><div class="ph"><div style="flex:1"><h2>${esc(c.referencia)}</h2><div class="sub">${esc(c.empresa)} · ${esc(c.numero||"—")} · ${L("Carregado em","Loaded on","装柜")} ${fdate(c.data_carregamento)}</div></div>
    <div><label>${t("status")}</label><select data-x="contStatus" style="width:auto">${Object.keys(ST_C).map(s=>`<option value="${s}" ${c.status===s?"selected":""}>${L(...ST_C[s].slice(0,3))}</option>`).join("")}</select></div></div>
    <div class="kpis"><div class="kpi"><div class="l">${L("Caixas","Cartons","箱数")}</div><div class="v">${fnum(c.total_caixas,0)}</div></div><div class="kpi"><div class="l">CBM</div><div class="v">${fnum(c.total_cbm,2)}</div></div>
@@ -1056,7 +1057,7 @@ function telaConta(conta){
    <div class="f"><label>${L("Categoria","Category","类别")}</label><select data-x="ff" data-k="cat"><option value="">${t("todosStatus")}</option>${allCats.map(c=>`<option ${F.cat===c?"selected":""}>${esc(c)}</option>`).join("")}</select></div>
    <div class="f"><label>${t("empresa")}</label><select data-x="ff" data-k="emp"><option value="">${t("todosStatus")}</option>${["BAZZI","LOGBOX","GERAL"].map(e=>`<option value="${e}" ${F.emp===e?"selected":""}>${e==="GERAL"?L("Geral","General","通用"):e}</option>`).join("")}</select></div>
    <div class="f"><label>${t("de")}</label><input type="date" data-x="ff" data-k="de" value="${F.de}"></div><div class="f"><label>${t("para")}</label><input type="date" data-x="ff" data-k="ate" value="${F.ate}"></div>
-   <span class="sp"></span><div class="f"><label>&nbsp;</label><div style="display:flex;gap:8px">${isSuper()?`<button class="sec" data-x="finCats">⚙ ${L("Categorias","Categories","类别")}</button>`:""}<button class="sec" data-x="finCsv">⬇ ${L("Exportar","Export","导出")}</button><button class="sec" data-x="finRecarregar">↻</button><button data-x="finNovo">+ ${L("Novo lançamento","New entry","新增记录")}</button></div></div></div></div>
+   <span class="sp"></span><div class="f"><label>&nbsp;</label><div style="display:flex;gap:8px">${isSuper()?`<button class="sec" data-x="finCats">⚙ ${L("Categorias","Categories","类别")}</button>`:""}<button class="sec" data-x="finCsv">⬇ ${L("Exportar","Export","导出")}</button><button data-x="finNovo">+ ${L("Novo lançamento","New entry","新增记录")}</button></div></div></div></div>
   <div class="card"><div class="hd"><h3>${L("Extrato","Statement","流水")}</h3><span class="sp"></span><span class="mut">${L("Saldo em RMB após cada lançamento","RMB balance after each entry","每笔后人民币余额")}</span></div><div class="tw"><table>
    <tr><th>${t("data")}</th><th>${L("Categoria","Category","类别")}</th><th>${t("descricao")}</th><th>${t("empresa")}</th><th class="n">${L("Entrada","In","收入")}</th><th class="n">${L("Saída","Out","支出")}</th><th class="n">${t("saldo")}</th><th>${t("comprovante")}</th><th>${t("autor")}</th><th></th></tr>
    ${vis.slice().reverse().map(r=>{ const cv=ehCambio(r);
@@ -1124,7 +1125,8 @@ document.addEventListener("click",async e=>{
   if(el.tagName==="SELECT"||(el.tagName==="INPUT"&&el.type!=="checkbox")) return;
   const ctxE=()=>el.closest(".modal")&&el.closest(".modal")._ctx;
   try{
-  if(x==="estImportar") await ocupado(el,importarEstoque);
+  if(x==="abrirEstorno"){ S.estornoAberto=S.aberto; render(); const f=document.getElementById("fEstorno"); if(f){ f.scrollIntoView({behavior:"smooth",block:"center"}); f.valor.focus(); } }
+  else if(x==="estImportar") await ocupado(el,importarEstoque);
   else if(x==="estRecarregar"){ S.est=null; render(); }
   else if(x==="estEdit") await modalEditarProduto(Number(v));
   else if(x==="estHist") await modalHistEstoque();
@@ -1208,7 +1210,7 @@ document.addEventListener("submit",async e=>{
 function secEstornos(p){
   const l=(p.pedido_estornos||[]).slice().sort((a,b)=>(a.data>b.data?1:a.data<b.data?-1:a.id-b.id));
   const tot=l.reduce((s,x)=>s+num(x.valor),0);
-  return `<div class="card"><div class="hd"><h3>${L("Estornos","Refunds","退款")}</h3><span class="sp"></span><span class="mut">${l.length?rmb(tot):""} ${L("· entram na Conta Privada (Estornos fábricas)","· go to Private account (Factory refunds)","· 计入私账")}</span></div>
+  return `<div class="card"><div class="hd"><h3>${L("Estornos","Refunds","退款")}</h3><span class="sp"></span><span class="mut">${l.length?rmb(tot)+" · ":""}${L("entram na Conta Privada (Estornos fábricas)","go to Private account (Factory refunds)","计入私账")}</span></div>
    ${l.length?`<div class="tw"><table><tr><th>${t("data")}</th><th class="n">${t("valor")}</th><th>${L("Explicação","Explanation","说明")}</th><th>${t("comprovante")}</th><th>${t("autor")}</th><th></th></tr>
    ${l.map(x=>`<tr><td class="nw">${fdate(x.data)}</td><td class="n b">${rmb(x.valor)}</td><td>${esc(x.explicacao)}</td><td>${x.comprovante_path?`<button class="lnk" data-a="arq" data-v="${esc(x.comprovante_path)}">📎 ${t("ver")}</button>`:"—"}</td><td class="mut">${esc(quem(x.criado_por))}</td><td><button class="ghost" data-x="delEstorno" data-v="${x.id}">✕</button></td></tr>`).join("")}</table></div>`:""}
    <div class="bd"><form id="fEstorno"><div class="frm" style="grid-template-columns:170px 170px 1fr"><div><label>${t("data")}</label><input type="date" name="data" value="${hoje()}" required></div>
@@ -1279,10 +1281,10 @@ document.addEventListener("click",async e=>{
     await ocupado(el,async()=>{ const p=pedidoAberto(), antigo=p.anexo_path; const up=await upload(inp.files[0],"anexos/"+p.id);
       await api("pedidos?id=eq."+p.id,{method:"PATCH",body:{anexo_path:up.path,anexo_nome:up.nome,anexo_tipo:up.tipo}});
       if(antigo) await apagarArquivo(antigo); await recarregarPedido(p.id); render(); toast(t("salvo")); }); }
-  else if(a==="delPag"){ if(!confirm(t("confirmaExcluir"))) return; await ocupado(null,async()=>{ await api("pedido_pagamentos?id=eq."+v,{method:"DELETE"}); await recarregarPedido(S.aberto); render(); }); }
+  else if(a==="delPag"){ if(!confirm(t("confirmaExcluir"))) return; await ocupado(null,async()=>{ await api("pedido_pagamentos?id=eq."+v,{method:"DELETE"}); S.fin=null; await recarregarPedido(S.aberto); render(); }); }
   else if(a==="delMsg"){ if(!confirm(t("confirmaExcluir"))) return; await ocupado(null,async()=>{ await api("pedido_mensagens?id=eq."+v,{method:"PATCH",body:{excluida:true}}); await recarregarPedido(S.aberto); render(); }); }
   else if(a==="recTudo"){ el.closest("form").querySelectorAll("input[data-item]").forEach(i=>i.value=i.dataset.pend); }
-  else if(a==="delPedido"){ if(!confirm(t("confirmaExcluir"))) return; await ocupado(el,async()=>{ const p=pedidoAberto(); await api("pedidos?id=eq."+p.id,{method:"DELETE"}); if(p.anexo_path) apagarArquivo(p.anexo_path); S.pedidos=S.pedidos.filter(x=>x.id!==p.id); S.aberto=null; render(); }); }
+  else if(a==="delPedido"){ if(!confirm(t("confirmaExcluir"))) return; await ocupado(el,async()=>{ const p=pedidoAberto(); await api("pedidos?id=eq."+p.id,{method:"DELETE"}); S.fin=null; S.est=null; if(p.anexo_path) apagarArquivo(p.anexo_path); S.pedidos=S.pedidos.filter(x=>x.id!==p.id); S.aberto=null; render(); }); }
 });
 document.addEventListener("change",e=>{ if(e.target.id==="inAnexo" && e.target.files[0]){ const b=document.querySelector('[data-a="anexar"]'); if(b) b.click(); } });
 
@@ -1311,7 +1313,7 @@ document.addEventListener("submit",async e=>{
       const valor=num(f.valor.value); if(valor<=0) throw new Error(t("valor")+"?");
       let path=null; if(f.arq.files[0]) path=(await upload(f.arq.files[0],"comprovantes/"+S.aberto)).path;
       await api("pedido_pagamentos",{method:"POST",body:{pedido_id:S.aberto,data:f.data.value,percentual:f.pct.value?num(f.pct.value):null,valor,conta:f.conta.value,comprovante_path:path}});
-      await recarregarPedido(S.aberto); render(); toast(t("salvo")); }); }
+      S.fin=null; await recarregarPedido(S.aberto); render(); toast(t("salvo")); }); }
   else if(f.id==="fPrev"){ await ocupado(btn,async()=>{
       const p=pedidoAberto(), nova=f.data.value, just=f.just.value.trim();
       if(p.previsao_entrega && nova>p.previsao_entrega && !just){ f.just.focus(); throw new Error(t("justObrig")); }
@@ -1352,7 +1354,20 @@ async function iniciar(){
   render(); carregarNotifs();
   clearInterval(pollT); pollT=setInterval(()=>{ if(sess && !document.hidden) carregarNotifs(); },60000);
 }
-document.addEventListener("visibilitychange",()=>{ if(!document.hidden && sess) carregarNotifs(); });
+let ultimoRefresh=Date.now(), sujo=false;
+document.addEventListener("input",e=>{ if(e.target.closest&&e.target.closest(".content")&&e.target.form) sujo=true; },true);
+async function atualizarTudo(manual){
+  if(!sess) return;
+  if(!manual && (document.querySelector(".modal")||sujo)) return;
+  ultimoRefresh=Date.now(); sujo=false;
+  carregarNotifs(); carregarBase();
+  if(S.aba==="FIN"){ await carregarFin(); return; }
+  if(S.sub==="estoque"){ await carregarEstoque(); return; }
+  if(S.sub==="containers"){ if(S.contAberto){ await recarregarCont(S.contAberto); render(); } else await carregarConts(); return; }
+  await carregarPedidos(); render();
+}
+document.addEventListener("visibilitychange",()=>{ if(!document.hidden && sess && Date.now()-ultimoRefresh>20000) atualizarTudo(false); });
+document.addEventListener("click",async e=>{ const b=e.target.closest('[data-x="refreshAll"]'); if(!b) return; b.disabled=true; try{ await atualizarTudo(true); toast(t("salvo").replace("Salvo","Atualizado").replace("Saved","Updated").replace("已保存","已刷新")); }catch(er){ toast(er.message,true); } finally{ b.disabled=false; } });
 if(sess) iniciar(); else render();
 </script>
 </body>
