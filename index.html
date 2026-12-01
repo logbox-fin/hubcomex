@@ -113,7 +113,7 @@ table.ano td.click{cursor:pointer}table.ano td.click:hover{background:#f3faf6}
 table.ano .sec-row td{background:#f7faf8;font-family:var(--fH);font-weight:700;font-size:14px}
 table.ano .tot-row td{font-weight:700;background:#fbfcfb}table.ano .res td{border-top:2px solid var(--ln)}
 .dgrid2{display:grid;grid-template-columns:1fr 1fr;gap:16px;align-items:start;margin-bottom:16px}.dgrid2>.card,.dgrid3>.card{margin-bottom:0}
-.dgrid3{display:grid;grid-template-columns:repeat(4,1fr);gap:16px;margin:16px 0;align-items:start}
+.dgrid3{display:grid;grid-template-columns:repeat(3,1fr);gap:16px;margin:16px 0;align-items:start}
 .dn{display:flex;gap:10px;align-items:flex-start;padding:11px 18px;border-bottom:1px solid var(--ln2);cursor:pointer}.dn:hover{background:#f3faf6}
 .leg{display:flex;gap:14px;flex-wrap:wrap;font-size:12px;color:var(--mut);margin-top:4px}.leg i{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:5px;vertical-align:-1px}
 .hb{display:grid;grid-template-columns:150px 1fr 110px;gap:10px;align-items:center;margin-bottom:9px}.hbl{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
@@ -1471,14 +1471,13 @@ function modalFechDet(conta,tipo,cat,mes){
 S.dashPer=ls("hc_dashper","ano"); S.dash=null;
 async function carregarDash(){
   try{
-    const [peds,conts,prods,cont,fin]=await Promise.all([
+    const [peds,conts,prods,cont]=await Promise.all([
       api("pedidos?select="+encodeURIComponent("id,empresa,nome_pedido,fabrica,data_pedido,previsao_entrega,status,pedido_itens(id,quantidade,preco_unit),pedido_pagamentos(valor),pedido_mensagens(id,parent_id,excluida),recebimentos(recebimento_itens(item_id,quantidade))")),
       api("containers?select=id,empresa,referencia,status,data_carregamento,eta,bl,valor_rmb,local_charge,clean_custom,freelancer,comissao"),
       api("estoque_produtos?select=empresa,qtd,qtd_caixa,cx_l,cx_w,cx_h&qtd=gt.0"),
-      api("estoque_contagens?select=empresa,data_contagem&order=data_contagem.desc&limit=20"),
-      api("fin_lancamentos?select=*&order=data.asc,id.asc&limit=20000")]);
-    S.dash={peds,conts,prods,cont}; S.fin={rows:fin}; lsSet("hc_dash",S.dash);
-  }catch(e){ S.dash=ls("hc_dash",null)||{peds:[],conts:[],prods:[],cont:[]}; S.dash.offline=true; if(!S.fin) S.fin={rows:[]}; toast(e.message,true); }
+      api("estoque_contagens?select=empresa,data_contagem&order=data_contagem.desc&limit=20")]);
+    S.dash={peds,conts,prods,cont}; lsSet("hc_dash",S.dash);
+  }catch(e){ S.dash=ls("hc_dash",null)||{peds:[],conts:[],prods:[],cont:[]}; S.dash.offline=true; toast(e.message,true); }
   render();
 }
 function periodo(){ const h=hoje(); const d=new Date(); let ini;
@@ -1508,15 +1507,11 @@ function telaDash(){
   const cp=D.peds.map(p=>Object.assign({},p,{_c:calc(p)}));
   // pendências
   const atras=cp.filter(p=>p._c.atrasado), perg=cp.filter(p=>p._c.pend>0);
-  const pagPend=cp.filter(p=>(p.status||[]).includes("a_caminho")||p._c.auto.length).filter(p=>p._c.total>0&&p._c.pctPago<99.99);
-  const camb=(S.fin.rows||[]).filter(l=>ehCambio(l)&&l.convertido_rmb==null);
   const em7=new Date(Date.now()+7*864e5).toISOString().slice(0,10);
   const chegando=D.conts.filter(c=>c.eta&&c.eta>=h&&c.eta<=em7), semDoc=D.conts.filter(c=>!c.eta||!c.bl);
   const pend=[
     [atras.length,"⚠",L("pedidos atrasados","late orders","个订单延迟"),"atrasado"],
     [perg.length,"💬",L("pedidos com pergunta sem resposta","orders with unanswered questions","个订单有未回复问题"),"pergunta"],
-    [pagPend.length,"💰",L("pedidos a caminho ou recebidos com pagamento pendente","orders shipped/received with pending payment","个已发货订单未付清"),"pag"],
-    [camb.length,"💱",L("câmbios a converter","exchanges to convert","笔待换汇"),"camb"],
     [chegando.length,"🚢",L("contêineres chegando em 7 dias","containers arriving in 7 days","个货柜7天内到达"),"chegando"],
     [semDoc.length,"📄",L("contêineres sem ETA ou sem B/L","containers without ETA or B/L","个货柜缺ETA或提单"),"semdoc"]].filter(x=>x[0]>0);
   const naoLidas=S.notifs.filter(x=>!x.lida).slice(0,5);
@@ -1525,28 +1520,21 @@ function telaDash(){
     const cx=PR.reduce((s,p)=>s+(p.qtd_caixa?num(p.qtd)/num(p.qtd_caixa):0),0), cbm=PR.reduce((s,p)=>s+(p.qtd_caixa&&p.cx_l?num(p.qtd)/num(p.qtd_caixa)*p.cx_l*p.cx_w*p.cx_h/1e6:0),0);
     const ult=D.cont.find(c=>!emp||c.empresa===emp);
     return {cPer:C.filter(c=>noPer(c.data_carregamento)).length, cMes:C.filter(c=>(c.data_carregamento||"").startsWith(h.slice(0,7))).length, cCar:C.filter(c=>c.status==="carregado").length,
-      pAb:PD.filter(p=>!p._c.completo).length, pFab:PD.filter(p=>(p.status||[]).includes("fabricando")).length, pCam:PD.filter(p=>(p.status||[]).includes("a_caminho")).length, pPag:PD.reduce((s,p)=>s+Math.max(0,p._c.total-p._c.pago),0),
+      pAb:PD.filter(p=>!p._c.completo).length, pFab:PD.filter(p=>(p.status||[]).includes("fabricando")).length, pCam:PD.filter(p=>(p.status||[]).includes("a_caminho")).length,
       pcs:PR.reduce((s,p)=>s+num(p.qtd),0), cx, cbm, ult:ult&&ult.data_contagem}; };
   const I={BAZZI:ind("BAZZI"),LOGBOX:ind("LOGBOX"),T:ind(null)};
-  const exO=extrato("oficial"), exP=extrato("privada");
   const linhaInd=(rot,k,fmt)=>`<tr><td>${rot}</td>${["BAZZI","LOGBOX","T"].map(e=>`<td class="n ${e==="T"?"b":""}">${fmt(I[e][k])}</td>`).join("")}</tr>`;
   const n0=v=>fnum(v,0), d=v=>v?fdate(v):"—";
   // gráficos
   const ms=mesesGraf(), lab=ms.map(m=>MESES[lang][Number(m.slice(5))-1]);
   const cMes=emps.map(e=>({n:e,c:COR_EMP[e],v:ms.map(m=>D.conts.filter(c=>c.empresa===e&&(c.data_carregamento||"").startsWith(m)).length)}));
-  const vMes=emps.map(e=>({n:e,c:COR_EMP[e],v:ms.map(m=>D.conts.filter(c=>c.empresa===e&&(c.data_carregamento||"").startsWith(m)).reduce((s,c)=>s+num(c.valor_rmb),0))}));
-  const CP=D.conts.filter(c=>noPer(c.data_carregamento)); const media=k=>CP.length?CP.reduce((s,c)=>s+num(c[k]),0)/CP.length:0;
-  const gastos=[["Local Charge","local_charge","#0f766e"],["Clean Custom","clean_custom","#2563eb"],["Freelancer","freelancer","#7c3aed"],["Comissão Fixa","comissao","#d97706"]].map(g=>({n:g[0],v:media(g[1]),c:g[2]}));
   const STC={aguardando_conf_brasil:"#1d64a8",aguardando_conf_china:"#c62828",aguardando_deposito:"#b08900",aguardando_embalagem:"#a23fb0",fabricando:"#1f4fd1",aguardando_pag_balanco:"#c2580c",a_caminho:"#5b2fb5",recebimento_parcial:"#65a30d",em_estoque:"#0f7a43"};
   const porSt=STATUS_MANUAL.concat(STATUS_AUTO).map(s=>({n:t("st_"+s),c:STC[s],v:cp.filter(p=>((p.status||[]).concat(p._c.auto)).includes(s)).length})).filter(x=>x.v>0);
-  const fab={}; cp.filter(p=>noPer(p.data_pedido)&&p.fabrica).forEach(p=>fab[p.fabrica]=(fab[p.fabrica]||0)+p._c.total);
+  const fab={}; cp.filter(p=>noPer(p.data_pedido)&&p.fabrica).forEach(p=>fab[p.fabrica]=(fab[p.fabrica]||0)+1);
   const topFab=Object.entries(fab).sort((a,b)=>b[1]-a[1]).slice(0,6).map(([n,v])=>({n,v}));
-  const fl=linhasFech("oficial").concat(linhasFech("privada"));
-  const es=[{n:L("Entradas","Inflows","收入"),c:"#16a34a",v:ms.map(m=>fl.filter(x=>x.tipo==="entrada"&&x.mes===m).reduce((s,x)=>s+x.rmb,0))},{n:L("Saídas","Outflows","支出"),c:"#dc2626",v:ms.map(m=>fl.filter(x=>x.tipo==="saida"&&x.mes===m).reduce((s,x)=>s+x.rmb,0))}];
-  const k=v=>v>=1e6?fnum(v/1e6,1)+"M":v>=1e3?fnum(v/1e3,0)+"k":fnum(v,0);
   const per=[["mes",L("Este mês","This month","本月")],["3m",L("3 meses","3 months","3个月")],["ano",L("Ano","Year","今年")],["tudo",L("Tudo","All","全部")]];
   return `${D.offline?`<div class="banner">${t("offline")}</div>`:""}
-  <div style="display:flex;align-items:center;gap:10px;margin-bottom:14px;flex-wrap:wrap"><div class="seg">${per.map(p=>`<button class="${S.dashPer===p[0]?"on":""}" data-x="dashPer" data-v="${p[0]}">${p[1]}</button>`).join("")}</div><span class="mut">${L("O período vale para contêineres, valores, gastos, fábricas e gráficos.","Period applies to containers, values, costs, factories and charts.","期间适用于货柜、金额、费用、工厂和图表。")}</span></div>
+  <div style="display:flex;align-items:center;gap:10px;margin-bottom:14px;flex-wrap:wrap"><div class="seg">${per.map(p=>`<button class="${S.dashPer===p[0]?"on":""}" data-x="dashPer" data-v="${p[0]}">${p[1]}</button>`).join("")}</div><span class="mut">${L("O período vale para contêineres, fábricas e gráficos.","Period applies to containers, factories and charts.","期间适用于货柜、工厂和图表。")}</span></div>
   <div class="dgrid2">
    <div class="card"><div class="hd"><h3>🔔 ${L("Suas notificações","Your notifications","你的通知")}</h3><span class="sp"></span>${S.notifs.filter(x=>!x.lida).length?`<span class="chip c-red">${S.notifs.filter(x=>!x.lida).length}</span>`:""}</div>
     ${naoLidas.length?naoLidas.map(x=>`<div class="dn" data-a="abrirNotif" data-v="${x.id}"><span class="av ${ladoDe(x.de_usuario)}">${ini(quem(x.de_usuario))}</span><div style="flex:1;min-width:0">${textoNotif(x)}<div class="mut">${fdt(x.atualizado_em||x.criado_em)}</div></div></div>`).join(""):`<div class="bd mut">${L("Nenhuma notificação nova","No new notifications","没有新通知")} ✓</div>`}</div>
@@ -1556,20 +1544,14 @@ function telaDash(){
    <div class="card"><div class="hd"><h3>🚢 ${L("Contêineres","Containers","货柜")}</h3></div><div class="tw"><table><tr><th></th><th class="n">BAZZI</th><th class="n">LOGBOX</th><th class="n">Total</th></tr>
     ${linhaInd(L("No período","In period","期间"),"cPer",n0)}${linhaInd(L("Neste mês","This month","本月"),"cMes",n0)}${linhaInd(L("Carregados","Loaded","已装柜"),"cCar",n0)}</table></div></div>
    <div class="card"><div class="hd"><h3>📦 ${t("pedidos")}</h3></div><div class="tw"><table><tr><th></th><th class="n">BAZZI</th><th class="n">LOGBOX</th><th class="n">Total</th></tr>
-    ${linhaInd(L("Abertos","Open","进行中"),"pAb",n0)}${linhaInd(t("st_fabricando"),"pFab",n0)}${linhaInd(t("st_a_caminho"),"pCam",n0)}${linhaInd(L("A pagar (¥)","To pay (¥)","待付(¥)"),"pPag",k)}</table></div></div>
+    ${linhaInd(L("Abertos","Open","进行中"),"pAb",n0)}${linhaInd(t("st_fabricando"),"pFab",n0)}${linhaInd(t("st_a_caminho"),"pCam",n0)}</table></div></div>
    <div class="card"><div class="hd"><h3>🏷 ${t("estoque")}</h3></div><div class="tw"><table><tr><th></th><th class="n">BAZZI</th><th class="n">LOGBOX</th><th class="n">Total</th></tr>
     ${linhaInd(L("Peças","Pieces","件数"),"pcs",n0)}${linhaInd(L("Caixas","Cartons","箱数"),"cx",n0)}${linhaInd("CBM","cbm",v=>fnum(v,1))}<tr><td>${L("Última contagem","Last count","最近盘点")}</td><td class="n">${d(I.BAZZI.ult)}</td><td class="n">${d(I.LOGBOX.ult)}</td><td></td></tr></table></div></div>
-   <div class="card"><div class="hd"><h3>💴 ${t("financeiro")}</h3></div><div class="bd">
-    <div class="fl"><span>${L("Conta Oficial","Official account","公账")}</span><b>${rmb(exO.saldo)}</b></div>${exO.usd?`<div class="fl sub"><span>↳ USD</span><b>${usd(exO.usd)}</b></div>`:""}
-    <div class="fl"><span>${L("Conta Privada","Private account","私账")}</span><b>${rmb(exP.saldo)}</b></div>
-    <div class="fl tot"><span>${L("Total RMB","Total RMB","人民币合计")}</span><b>${rmb(exO.saldo+exP.saldo)}</b></div></div></div></div>
+  </div>
   <div class="dgrid2">
    <div class="card"><div class="hd"><h3>${L("Contêineres por mês","Containers per month","每月货柜")}</h3></div><div class="bd">${grafBarras(lab,cMes,v=>fnum(v,0),true)}</div></div>
-   <div class="card"><div class="hd"><h3>${L("Valor carregado por mês (¥)","Loaded value per month (¥)","每月装柜金额(¥)")}</h3></div><div class="bd">${grafBarras(lab,vMes,k,true)}</div></div>
-   <div class="card"><div class="hd"><h3>${L("Entradas × Saídas por mês (¥, duas contas)","Inflows × Outflows per month (¥, both accounts)","每月收支(¥)")}</h3></div><div class="bd">${grafBarras(lab,es,k,false)}</div></div>
-   <div class="card"><div class="hd"><h3>${L("Gasto médio por contêiner (¥)","Average cost per container (¥)","每柜平均费用(¥)")}</h3><span class="sp"></span><span class="mut">${CP.length} ${L("contêineres","containers","个货柜")}</span></div><div class="bd">${grafH(gastos,v=>rmb(v))}</div></div>
-   <div class="card"><div class="hd"><h3>${L("Pedidos por status","Orders by status","订单状态")}</h3></div><div class="bd">${grafH(porSt,v=>fnum(v,0))}</div></div>
-   <div class="card"><div class="hd"><h3>${L("Top fábricas por valor (¥)","Top factories by value (¥)","工厂金额排名(¥)")}</h3></div><div class="bd">${grafH(topFab,v=>rmb(v))}</div></div></div>`;
+   <div class="card"><div class="hd"><h3>${L("Top fábricas por nº de pedidos","Top factories by number of orders","工厂订单数排名")}</h3></div><div class="bd">${grafH(topFab,v=>fnum(v,0))}</div></div>
+   <div class="card"><div class="hd"><h3>${L("Pedidos por status","Orders by status","订单状态")}</h3></div><div class="bd">${grafH(porSt,v=>fnum(v,0))}</div></div></div>`;
 }
 function dashGo(v){
   const D=S.dash, cp=D.peds.map(p=>Object.assign({},p,{_c:calc(p)}));
