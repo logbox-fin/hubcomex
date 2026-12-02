@@ -116,7 +116,8 @@ table.ano .tot-row td{font-weight:700;background:#fbfcfb}table.ano .res td{borde
 .dgrid3{display:grid;grid-template-columns:repeat(3,1fr);gap:16px;margin:16px 0;align-items:start}
 .dn{display:flex;gap:10px;align-items:flex-start;padding:11px 18px;border-bottom:1px solid var(--ln2);cursor:pointer}.dn:hover{background:#f3faf6}
 .leg{display:flex;gap:14px;flex-wrap:wrap;font-size:12px;color:var(--mut);margin-top:4px}.leg i{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:5px;vertical-align:-1px}
-.hb{display:grid;grid-template-columns:150px 1fr 110px;gap:10px;align-items:center;margin-bottom:9px}.hbl{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.hb{display:grid;grid-template-columns:minmax(150px,230px) 1fr 70px;gap:10px;align-items:center;margin-bottom:9px}.hbl{white-space:normal;line-height:1.25;overflow-wrap:anywhere}
+@media(max-width:600px){.hb{grid-template-columns:1fr 50px}.hb .hbl{grid-column:1/-1}}
 .hbb{height:12px;background:#eef2ef;border-radius:6px;overflow:hidden}.hbb i{display:block;height:100%;border-radius:6px}.hb b{text-align:right;font-size:13px}
 .tg.st-cb{background:#e3effb;color:#1d64a8;border-color:transparent;opacity:.55}.tg.st-cc{background:#fdecec;color:#c62828;border-color:transparent;opacity:.55}.tg.st-dp{background:#fff3c4;color:#8a6d00;border-color:transparent;opacity:.55}.tg.st-em{background:#f7e6fa;color:#9b3aa8;border-color:transparent;opacity:.55}.tg.st-fb{background:#dfe8ff;color:#1f4fd1;border-color:transparent;opacity:.55}.tg.st-pb{background:#ffe7d1;color:#b5530a;border-color:transparent;opacity:.55}.tg.st-ac{background:#ebe2fb;color:#5b2fb5;border-color:transparent;opacity:.55}.tg.on{opacity:1!important;box-shadow:inset 0 0 0 1.5px currentColor}
 @media(max-width:1200px){.dgrid3{grid-template-columns:1fr 1fr}}
@@ -151,7 +152,7 @@ table.ano .tot-row td{font-weight:700;background:#fbfcfb}table.ano .res td{borde
 .req{color:var(--bad)}
 .file{display:flex;align-items:center;gap:10px;padding:10px 12px;border:1px dashed #cfd6e3;border-radius:10px;background:#fafbfd}
 .file .ic{width:34px;height:34px;border-radius:8px;background:var(--pri2);color:var(--pri-d);display:flex;align-items:center;justify-content:center;font-weight:800;font-size:11px;flex:none}
-.file .nm{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:600}
+.file .nm{flex:1;min-width:0;overflow-wrap:anywhere;font-weight:600}
 
 /* conversa */
 .thread{border:1px solid var(--ln);border-radius:10px;margin-bottom:12px;overflow:hidden}
@@ -179,6 +180,11 @@ table.ano .tot-row td{font-weight:700;background:#fbfcfb}table.ano .res td{borde
 #npanel .it{display:flex;gap:10px;padding:11px 14px;border-bottom:1px solid var(--ln2);cursor:pointer}
 #npanel .it:hover{background:#f7f9ff}
 #npanel .it.nl{background:#f3f7ff}
+#npanel .it.urg,.dn.urg{background:#fdecec;border-left:4px solid #c62828}
+.thread.urg{border-color:#e5a3a3}.thread.urg .tstat{background:#fdecec;color:#b42318}
+.st-at{background:#fdecec;color:#b42318}
+.sv{font-size:12px;color:var(--mut);font-weight:500}.sv.ok{color:var(--ok)}.sv.err{color:#b42318}
+table.ai td{vertical-align:middle}table.ai input{min-width:70px}
 #npanel .it.nl::before{content:"";width:7px;height:7px;border-radius:50%;background:var(--pri);margin-top:10px;flex:none}
 #npanel .lst{max-height:420px;overflow:auto}
 
@@ -313,7 +319,7 @@ const T = {
   st_aguardando_pag_balanco:["Aguardando pagamento balanço","Awaiting balance payment","等待尾款"],
   st_a_caminho:["A caminho","On the way","运输中"],
   st_recebimento_parcial:["Recebimento parcial","Partially received","部分到货"],
-  st_em_estoque:["Em estoque","In stock","已入库"],
+  st_em_estoque:["Em estoque","In stock","已入库"], st_em_atraso:["Em atraso","Overdue","延迟"],
   ac_INSERT:["criou","created","创建"], ac_UPDATE:["alterou","updated","修改"], ac_DELETE:["excluiu","deleted","删除"],
   tb_pedidos:["pedido","order","订单"], tb_pedido_itens:["item","item","产品"], tb_pedido_pagamentos:["pagamento","payment","付款"],
   tb_pedido_mensagens:["mensagem","message","消息"], tb_pedido_previsoes:["previsão","date","日期"], tb_recebimentos:["recebimento","receipt","收货"], tb_pedido_estornos:["estorno","refund","退款"], tb_fin_lancamentos:["lançamento","entry","记录"]
@@ -321,8 +327,8 @@ const T = {
 const LANGS = {pt:0,en:1,zh:2};
 const LOCALE = {pt:"pt-BR",en:"en-US",zh:"zh-CN"};
 const STATUS_MANUAL = ["aguardando_conf_brasil","aguardando_conf_china","aguardando_deposito","aguardando_embalagem","fabricando","aguardando_pag_balanco","a_caminho"];
-const STATUS_AUTO = ["recebimento_parcial","em_estoque"];
-const COR = {aguardando_conf_brasil:"st-cb",aguardando_conf_china:"st-cc",aguardando_deposito:"st-dp",aguardando_embalagem:"st-em",fabricando:"st-fb",aguardando_pag_balanco:"st-pb",a_caminho:"st-ac",recebimento_parcial:"st-rp",em_estoque:"st-ee"};
+const STATUS_AUTO = ["recebimento_parcial","em_estoque","em_atraso"];
+const COR = {aguardando_conf_brasil:"st-cb",aguardando_conf_china:"st-cc",aguardando_deposito:"st-dp",aguardando_embalagem:"st-em",fabricando:"st-fb",aguardando_pag_balanco:"st-pb",a_caminho:"st-ac",recebimento_parcial:"st-rp",em_estoque:"st-ee",em_atraso:"st-at"};
 
 // ================== UTIL ==================
 function ls(k,d){try{const v=localStorage.getItem(k);return v===null?d:JSON.parse(v)}catch(e){return d}}
@@ -445,11 +451,12 @@ function calc(p){
   const msgs=p.pedido_mensagens||[];
   const pend=msgs.filter(m=>!m.parent_id && !m.excluida && !msgs.some(r=>r.parent_id===m.id && !r.excluida)).length;
   const atrasado = !!(p.previsao_entrega && p.previsao_entrega < hoje() && !(qT>0 && qR>=qT));
+  if(atrasado) auto.push("em_atraso");
   return {itens,rec,total,pago,pctPago:total>0?Math.min(100,pago/total*100):0,pctRec:qT>0?qR/qT*100:0,auto,pend,atrasado,completo:qT>0&&qR>=qT};
 }
 function chipsStatus(p,c,semAlertas){
   return (p.status||[]).filter(s=>STATUS_MANUAL.includes(s)).sort((a,b)=>STATUS_MANUAL.indexOf(a)-STATUS_MANUAL.indexOf(b)).map(chipSt).join("") + c.auto.map(chipSt).join("")
-    + (semAlertas?"":(c.atrasado?`<span class="chip c-red">⚠ ${t("atrasado")}</span>`:"") + (c.pend?`<span class="chip c-red">💬 ${c.pend}</span>`:""));
+    + (semAlertas?"":(c.pend?`<span class="chip c-red">💬 ${c.pend}</span>`:""));
 }
 
 // ================== RENDER ==================
@@ -481,7 +488,7 @@ function sidebar(){
     <div class="foot"><div class="who"><span class="av ${ladoDe(sess.user_id)}">${ini(sess.usuario)}</span>${esc(sess.usuario)}</div>${seletorLang()}
     <div class="row2"><button data-a="senha">🔑 ${t("trocarSenha")}</button><button data-a="sair">⎋ ${t("sair")}</button></div></div></aside>`;
 }
-function sino(){ const n=S.notifs.filter(x=>!x.lida).length; return `<button class="bell" data-a="sino" title="${t("notificacoes")}">🔔${n?`<span class="badge">${n>99?"99+":n}</span>`:""}</button>`; }
+function sino(){ const n=S.notifs.filter(x=>!x.lida||x.fixa).length; return `<button class="bell" data-a="sino" title="${t("notificacoes")}">🔔${n?`<span class="badge">${n>99?"99+":n}</span>`:""}</button>`; }
 function atualizarSino(){ const b=$("#bellBox"); if(b) b.innerHTML=sino(); if($("#npanel").style.display==="block") renderPainel(); }
 function telaLogin(){
   return `<div class="loginw"><div class="login"><div style="display:flex;justify-content:space-between;align-items:center;gap:10px"><h1>HUB COMEX</h1>${seletorLang('style="width:auto"')}</div>
@@ -497,7 +504,7 @@ function listaFiltrada(){
   const b=S.busca.trim().toLowerCase();
   const l=S.pedidos.filter(p=>{
     const c=calc(p);
-    if(S.filtro){ const all=(p.status||[]).concat(c.auto); if(S.filtro==="_atrasado"){ if(!c.atrasado) return false; } else if(S.filtro==="_pergunta"){ if(!c.pend) return false; } else if(!all.includes(S.filtro)) return false; }
+    if(S.filtro){ const all=(p.status||[]).concat(c.auto); if(S.filtro==="_pergunta"){ if(!c.pend) return false; } else if(!all.includes(S.filtro)) return false; }
     if(S.de && (!p.data_pedido || p.data_pedido < S.de)) return false;
     if(S.ate && (!p.data_pedido || p.data_pedido > S.ate)) return false;
     if(!b) return true;
@@ -513,7 +520,7 @@ function telaLista(){
   const toolbar=`<div class="card"><div class="toolbar">
     <div class="f" style="flex:1 1 220px"><label>&nbsp;</label><input id="busca" placeholder="🔍 ${t("buscar")}" value="${esc(S.busca)}" style="width:100%"></div>
     <div class="f"><label>${t("status")}</label><select data-a="filtro"><option value="">${t("todosStatus")}</option>${STATUS_MANUAL.concat(STATUS_AUTO).map(s=>`<option value="${s}" ${S.filtro===s?"selected":""}>${t("st_"+s)}</option>`).join("")}
-      <option value="_atrasado" ${S.filtro==="_atrasado"?"selected":""}>⚠ ${t("atrasado")}</option><option value="_pergunta" ${S.filtro==="_pergunta"?"selected":""}>💬 ${t("pergPend")}</option></select></div>
+      <option value="_pergunta" ${S.filtro==="_pergunta"?"selected":""}>💬 ${t("pergPend")}</option></select></div>
     <div class="f"><label>${t("ordenar")}</label><select data-a="ordem">${["dp_desc","dp_asc","pv_asc","pv_desc"].map(o=>`<option value="${o}" ${S.ordem===o?"selected":""}>${t("o_"+o)}</option>`).join("")}</select></div>
     <div class="f"><label>${t("periodoDe")}</label><input type="date" data-a="de" value="${S.de}"></div>
     <div class="f"><label>${t("periodoAte")}</label><input type="date" data-a="ate" value="${S.ate}"></div>
@@ -555,34 +562,79 @@ function telaPedido(p){
    <div class="kpi"><div class="l">${t("previsao")}</div><div class="v ${c.atrasado?"bad":""}">${fdate(p.previsao_entrega)}</div></div></div></div>
   ${secDados(p)}${secStatus(p)}${secItens(p,c)}${secPagamentos(p,c)}${(p.pedido_estornos||[]).length||S.estornoAberto===p.id?secEstornos(p):""}${secPrevisao(p)}${secRecebimento(p,c)}${secConversa(p)}${secHistorico(p)}`;
 }
+function svTag(k){ const v=S.sv&&S.sv.k===k&&Date.now()-S.sv.em<5000?S.sv:null; return `<span class="sv ${v?v.cls:""}" id="sv_${k}">${v?v.txt:""}</span>`; }
 function secDados(p){
-  const ext=(p.anexo_nome||"").split(".").pop().toUpperCase().slice(0,4);
-  return `<div class="card"><div class="hd"><h3>${t("dados")}</h3></div><div class="bd"><form id="fDados"><div class="frm">
+  const ext=(p.anexo_nome||"").split(".").pop().toUpperCase().slice(0,4); const c=calc(p);
+  const podeCobrar=c.atrasado&&ladoDe(sess.user_id)==="brasil";
+  return `<div class="card"><div class="hd"><h3>${t("dados")}</h3>${podeCobrar?`<button class="dang" data-a="cobrar" style="margin-left:12px">🚨 ${L("Cobrar atraso","Request delay explanation","催问延迟")}</button>`:""}<span class="sp"></span>${svTag("dados")}<span class="mut" style="font-size:12px;margin-left:8px">${L("salva automaticamente","saves automatically","自动保存")}</span></div><div class="bd"><form id="fDados" data-auto="1"><div class="frm">
    <div style="grid-column:span 2"><label>${t("nomePedido")} <span class="req">*</span></label><input name="nome_pedido" value="${esc(p.nome_pedido)}" required></div>
    <div style="grid-column:span 2"><label>${t("fabrica")}</label><input name="fabrica" value="${esc(p.fabrica)}"></div>
    <div><label>${t("dataPedido")}</label><input type="date" name="data_pedido" value="${p.data_pedido||""}"></div>
    <div><label>${L("Data de confirmação","Confirmation date","确认日期")}</label><input type="date" name="data_confirmacao" value="${p.data_confirmacao||""}"></div>
    <div><label>${t("dataArte")}</label><input type="date" name="data_arte" value="${p.data_arte||""}"></div>
-   <div class="full"><label>${t("obs")}</label><textarea name="observacoes">${esc(p.observacoes)}</textarea></div></div>
-   <div class="right"><button>${t("salvar")}</button></div></form>
+   <div class="full"><label>${t("obs")}</label><textarea name="observacoes">${esc(p.observacoes)}</textarea></div></div></form>
    <div style="margin-top:16px"><label>${t("anexo")}</label>
    ${p.anexo_path?`<div class="file"><div class="ic">${esc(ext||"ARQ")}</div><div class="nm" title="${esc(p.anexo_nome)}">${esc(p.anexo_nome)}</div><button class="sec" data-a="verAnexo">${t("ver")}</button></div>`:`<div class="mut" style="margin-bottom:6px">${t("semAnexo")}</div>`}
    <div style="display:flex;gap:8px;margin-top:8px;align-items:center"><input type="file" id="inAnexo"><button class="sec" data-a="anexar">${p.anexo_path?t("substituir"):t("anexar")}</button></div></div></div></div>`;
 }
 function secStatus(p){
   return `<div class="card"><div class="hd"><h3>${t("status")}</h3></div><div class="bd"><div class="chips">${STATUS_MANUAL.map(s=>{const on=(p.status||[]).includes(s);return `<span class="tg ${COR[s]} ${on?"on":""}" data-a="tgStatus" data-v="${s}">${on?"✓ ":""}${t("st_"+s)}</span>`}).join("")}</div>
-  <div class="mut" style="margin-top:10px">${t("st_recebimento_parcial")} / ${t("st_em_estoque")}: ${t("statusAuto")}</div></div></div>`;
+  <div class="mut" style="margin-top:10px">${t("st_recebimento_parcial")} / ${t("st_em_estoque")} / ${t("st_em_atraso")}: ${t("statusAuto")}</div></div></div>`;
 }
 function secItens(p,c){
-  if(S.editItens){
-    return `<div class="card"><div class="hd"><h3>${t("itens")}</h3></div><div class="tw"><table id="tItens"><tr><th>${t("produto")}</th><th>${t("sku")}</th><th>${t("espec")}</th><th class="n">${t("qtd")}</th><th class="n">${t("preco")}</th><th></th></tr>
-      ${c.itens.map(i=>linhaItemEdit(i,c.rec[i.id]||0)).join("")}</table></div>
-      <div class="bd" style="display:flex;gap:8px;flex-wrap:wrap"><button class="sec" data-a="addLinha">${t("addItem")}</button><span class="sp"></span><button class="sec" data-a="cancelItens">${t("cancelar")}</button><button data-a="salvarItens">${t("salvar")}</button></div></div>`;
-  }
-  return `<div class="card"><div class="hd"><h3>${t("itens")}</h3><span class="mut">(${c.itens.length})</span><span class="sp"></span><button class="sec" data-a="editItens">✎ ${t("editarItens")}</button></div><div class="tw"><table><tr><th>${t("produto")}</th><th>${t("sku")}</th><th>${t("espec")}</th><th class="n">${t("qtd")}</th><th class="n">${t("preco")}</th><th class="n">${t("total")}</th><th class="n">${t("recebido")}</th><th class="n">${t("pendente")}</th></tr>
-   ${c.itens.map(i=>{const rc=c.rec[i.id]||0,pd=Math.max(0,num(i.quantidade)-rc);return `<tr><td class="b">${esc(i.produto)}</td><td>${esc(i.sku)}</td><td>${esc(i.especificacao)}</td><td class="n">${qty(i.quantidade)}</td><td class="n">${money(i.preco_unit,p.moeda)}</td><td class="n">${money(num(i.quantidade)*num(i.preco_unit),p.moeda)}</td><td class="n">${qty(rc)}</td><td class="n ${pd>0?"bad":"ok"}">${qty(pd)}</td></tr>`}).join("")}
-   <tr><td colspan="5" class="b">${t("total")}</td><td class="n b">${money(c.total,p.moeda)}</td><td></td><td></td></tr></table></div></div>`;
+  return `<div class="card"><div class="hd"><h3>${t("itens")}</h3><span class="mut">(${c.itens.length})</span><span class="sp"></span>${svTag("itens")}<span class="mut" style="font-size:12px;margin-left:8px">${L("salva automaticamente","saves automatically","自动保存")}</span></div>
+   <div class="tw" data-auto="1"><table class="ai" id="tItensAuto"><tr><th>${t("produto")}</th><th>${t("sku")}</th><th>${t("espec")}</th><th class="n">${t("qtd")}</th><th class="n">${t("preco")}</th><th class="n">${t("total")}</th><th class="n">${t("recebido")}</th><th class="n">${t("pendente")}</th><th></th></tr>
+   ${c.itens.map(i=>linhaItemAuto(i,c.rec[i.id]||0,p.moeda)).join("")}
+   <tr class="totI"><td colspan="5" class="b">${t("total")}</td><td class="n b" data-totg>${money(c.total,p.moeda)}</td><td></td><td></td><td></td></tr></table></div>
+   <div class="bd"><button class="sec" data-a="addItemAuto">${t("addItem")}</button></div></div>`;
 }
+function linhaItemAuto(i,rec,moeda){
+  i=i||{}; const pd=Math.max(0,num(i.quantidade)-rec);
+  return `<tr data-id="${i.id||""}"><td><input data-f="produto" value="${esc(i.produto)}" style="min-width:150px" ${i.id?"":`placeholder="${t("produto")} *"`}></td><td><input data-f="sku" value="${esc(i.sku)}" style="min-width:90px"></td><td><input data-f="especificacao" value="${esc(i.especificacao)}" style="min-width:110px"></td>
+  <td><input data-f="quantidade" inputmode="decimal" value="${i.quantidade!=null?i.quantidade:""}" style="text-align:right"></td><td><input data-f="preco_unit" inputmode="decimal" value="${i.preco_unit!=null?i.preco_unit:""}" style="text-align:right"></td>
+  <td class="n" data-tot>${i.id?money(num(i.quantidade)*num(i.preco_unit),moeda):"—"}</td><td class="n">${i.id?qty(rec):"—"}</td><td class="n ${pd>0?"bad":"ok"}" data-pd>${i.id?qty(pd):"—"}</td>
+  <td>${rec>0?`<span class="mut" title="${t("recebido")}">✓</span>`:`<button class="ghost" data-a="rmItem" data-v="${i.id||""}" title="${t("excluir")}">✕</button>`}</td></tr>`;
+}
+function marcaSv(k,txt,cls){ S.sv={k,txt,cls,em:Date.now()}; const e=document.getElementById("sv_"+k); if(e){ e.textContent=txt; e.className="sv "+(cls||""); } }
+function agendarRender(){ const a=document.activeElement; if(a&&a.closest&&a.closest("[data-auto]")) S.pendRender=true; else render(); }
+document.addEventListener("focusout",()=>{ setTimeout(()=>{ if(!S.pendRender) return; const a=document.activeElement; if(a&&a.closest&&a.closest("[data-auto]")) return; S.pendRender=false; render(); },250); });
+async function autoDados(el){
+  const p=pedidoAberto(); const k=el.name; if(!p||!k) return;
+  const v=el.value.trim();
+  if(k==="nome_pedido"&&!v){ el.value=p.nome_pedido; toast(t("nomeObrig"),true); return; }
+  const val=v||null; if((p[k]??null)===val) return;
+  marcaSv("dados",L("salvando…","saving…","保存中…"),"");
+  try{ await api("pedidos?id=eq."+p.id,{method:"PATCH",body:{[k]:val}}); p[k]=val; sujo=false; marcaSv("dados","✓ "+t("salvo"),"ok");
+    if(k==="data_confirmacao"||k==="nome_pedido"){ await recarregarPedido(p.id); } agendarRender(); }
+  catch(er){ el.value=p[k]||""; marcaSv("dados","✕ "+L("não salvou","not saved","未保存"),"err"); toast(er.message,true); }
+}
+async function autoItem(el){
+  const p=pedidoAberto(); const tr=el.closest("tr"); if(!p||!tr) return;
+  const f=el.dataset.f, g=k=>tr.querySelector(`[data-f="${k}"]`).value.trim();
+  const valor=x=>["quantidade","preco_unit"].includes(x)?num(g(x)):(g(x)||null);
+  if(!tr.dataset.id){
+    if(!g("produto")||tr.dataset.salvando) return; tr.dataset.salvando="1";
+    const ordem=Math.max(-1,...(p.pedido_itens||[]).map(i=>i.ordem||0))+1;
+    marcaSv("itens",L("salvando…","saving…","保存中…"),"");
+    try{ const [n]=await api("pedido_itens",{method:"POST",body:{pedido_id:p.id,produto:g("produto"),sku:valor("sku"),especificacao:valor("especificacao"),quantidade:valor("quantidade"),preco_unit:valor("preco_unit"),ordem},prefer:"return=representation"});
+      tr.dataset.id=n.id; (p.pedido_itens=p.pedido_itens||[]).push(n); const b=tr.querySelector('[data-a="rmItem"]'); if(b) b.dataset.v=n.id; marcaSv("itens","✓ "+t("salvo"),"ok"); sujo=false; atualizarTotaisItens(p); agendarRender(); }
+    catch(er){ marcaSv("itens","✕","err"); toast(er.message,true); } finally{ delete tr.dataset.salvando; }
+    return;
+  }
+  const it=(p.pedido_itens||[]).find(i=>i.id===Number(tr.dataset.id)); if(!it) return;
+  if(f==="produto"&&!g("produto")){ el.value=it.produto||""; toast(L("Informe o produto","Enter the product","请填写产品"),true); return; }
+  const val=valor(f); if((it[f]??null)===val||(typeof val==="number"&&num(it[f])===val)) return;
+  marcaSv("itens",L("salvando…","saving…","保存中…"),"");
+  try{ await api("pedido_itens?id=eq."+it.id,{method:"PATCH",body:{[f]:val}}); it[f]=val; sujo=false; marcaSv("itens","✓ "+t("salvo"),"ok"); atualizarTotaisItens(p); agendarRender(); }
+  catch(er){ el.value=it[f]??""; marcaSv("itens","✕","err"); toast(er.message,true); }
+}
+function atualizarTotaisItens(p){ const c=calc(p), tb=document.getElementById("tItensAuto"); if(!tb) return;
+  tb.querySelectorAll("tr[data-id]").forEach(tr=>{ const it=c.itens.find(i=>String(i.id)===tr.dataset.id); if(!it) return; const rc=c.rec[it.id]||0, pd=Math.max(0,num(it.quantidade)-rc);
+    tr.querySelector("[data-tot]").textContent=money(num(it.quantidade)*num(it.preco_unit),p.moeda); const e=tr.querySelector("[data-pd]"); e.textContent=qty(pd); e.className="n "+(pd>0?"bad":"ok"); });
+  const tg=tb.querySelector("[data-totg]"); if(tg) tg.textContent=money(c.total,p.moeda); }
+document.addEventListener("change",e=>{ const el=e.target; if(!el.closest) return;
+  if(el.form&&el.form.id==="fDados"&&el.name) autoDados(el);
+  else if(el.dataset.f&&el.closest("#tItensAuto")) autoItem(el); });
 function linhaItemEdit(i,rec){
   i=i||{};
   return `<tr data-id="${i.id||""}"><td><input data-f="produto" value="${esc(i.produto)}" style="min-width:150px"></td><td><input data-f="sku" value="${esc(i.sku)}" style="min-width:90px"></td><td><input data-f="especificacao" value="${esc(i.especificacao)}" style="min-width:120px"></td>
@@ -642,8 +694,10 @@ function secConversa(p){
   return `<div class="card" id="secConversa"><div class="hd"><h3>💬 ${t("conversa")}</h3></div><div class="bd">
    <form id="fPerg" class="newq"><textarea name="q" class="mencao" placeholder="${t("novaPergunta")}" required style="min-height:46px"></textarea><button>${t("enviar")}</button></form>
    <div style="margin-top:14px">${roots.length?roots.map(r=>{
-     const reps=msgs.filter(m=>m.parent_id===r.id); const pend=!r.excluida && !reps.some(x=>!x.excluida);
-     return `<div class="thread ${pend?"pend":""}"><div class="tstat ${pend?"":"ok2"}">${pend?t("aguardandoResp"):t("respondida")}</div>${linhaMsg(r)}${reps.map(x=>linhaMsg(x,true)).join("")}
+     const reps=msgs.filter(m=>m.parent_id===r.id);
+     const respEv=r.urgente&&msgs.some(x=>x.id>r.id&&!x.excluida&&(S.perfis[x.autor]||{}).usuario==="everton");
+     const pend=!r.excluida && !reps.some(x=>!x.excluida) && !respEv;
+     return `<div class="thread ${r.urgente?"urg":pend?"pend":""}"><div class="tstat ${pend||r.urgente?"":"ok2"}">${r.urgente?"🚨 "+L("Cobrança de atraso","Delay request","延迟催问")+" · ":""}${pend?t("aguardandoResp"):t("respondida")}</div>${linhaMsg(r)}${reps.map(x=>linhaMsg(x,true)).join("")}
        <form class="fResp replybox" data-id="${r.id}"><input name="r" class="mencao" placeholder="${t("resposta")}" required autocomplete="off"><button>${t("responder")}</button></form></div>`;
    }).join(""):`<div class="mut">${t("semConversa")}</div>`}</div></div></div>`;
 }
@@ -667,10 +721,11 @@ function posRenderPedido(){
 // ================== NOTIFICAÇÕES ==================
 async function carregarNotifs(){
   if(!sess) return;
-  try{ S.notifs=await api("notificacoes?select=*,pedidos(empresa,nome_pedido)&order=id.desc&limit=40"); atualizarSino(); if(S.aba==="DASH"&&S.dash&&!document.querySelector(".modal")) render(); }catch(e){}
+  try{ const [ul,fx]=await Promise.all([api("notificacoes?select=*,pedidos(empresa,nome_pedido)&order=id.desc&limit=40"),api("notificacoes?select=*,pedidos(empresa,nome_pedido)&fixa=eq.true&order=id.desc").catch(()=>[])]);
+    const vist=new Set(); S.notifs=fx.concat(ul).filter(x=>vist.has(x.id)?false:vist.add(x.id)); S.notifs.sort((a,b)=>(b.fixa?1:0)-(a.fixa?1:0)||b.id-a.id); atualizarSino(); if(S.aba==="DASH"&&S.dash&&!document.querySelector(".modal")) render(); }catch(e){}
 }
 const ACAO={
-  mencao:["marcou você em","mentioned you in","在以下内容中提到了你"], ped_mensagem:["enviou mensagem no pedido","sent a message on order","在订单中发送了消息"],
+  mencao:["marcou você em","mentioned you in","在以下内容中提到了你"], cobranca_atraso:["🚨 cobrou explicação do atraso do pedido","🚨 asked for an explanation of the delay of order","🚨 要求解释订单延迟："], cobranca_respondida:["respondeu a cobrança de atraso do pedido","replied to the delay request of order","回复了订单延迟催问："], ped_mensagem:["enviou mensagem no pedido","sent a message on order","在订单中发送了消息"],
   ped_criado:["criou o pedido","created order","创建了订单"], ped_excluido:["excluiu o pedido","deleted order","删除了订单"], ped_dados:["alterou os dados do pedido","edited order details","修改了订单信息"],
   ped_status:["mudou o status do pedido","changed status of order","修改了订单状态"], ped_anexo:["anexou arquivo no pedido","attached a file to order","上传了订单文件"], ped_itens:["alterou os itens do pedido","edited items of order","修改了订单产品"],
   ped_pagamento:["lançou pagamento no pedido","added payment to order","登记了订单付款"], ped_pagamento_exc:["excluiu pagamento do pedido","deleted payment of order","删除了订单付款"],
@@ -693,7 +748,8 @@ function textoNotif(x){
   else if(x.acao==="ped_previsao"){ det=`${fdate(d.de)} → ${fdate(d.para)}`; }
   else if(x.acao==="ped_recebimento"){ det=fdate(d.data); }
   else if(x.acao==="ped_anexo"){ det=esc(d.arquivo||""); }
-  else if(x.acao==="mencao"||x.acao==="ped_mensagem"){ det=d.texto?`“${esc(d.texto)}”`:""; }
+  else if(x.acao==="cobranca_atraso"){ det=esc((d.texto||"").split("\n")[1]||"")+(x.fixa?`<div style="margin-top:3px"><span class="chip c-red">${L("Aguardando sua resposta","Waiting for your reply","等待你的回复")}</span></div>`:""); }
+  else if(x.acao==="mencao"||x.acao==="ped_mensagem"||x.acao==="cobranca_respondida"){ det=d.texto?`“${esc(d.texto)}”`:""; }
   else if(x.acao==="cont_status"){ det=d.status==="chegou"?L("Chegou","Arrived","已到港"):L("Carregado","Loaded","已装柜"); }
   else if(x.acao==="est_contagem"){ alvo=""; det=fdate(d.data)+(d.arquivo?" · "+esc(d.arquivo):""); }
   else if(x.acao==="est_produto"){ det=`${qty(d.de)} → ${qty(d.para)} ${L("pçs","pcs","件")}`; }
@@ -703,7 +759,7 @@ function textoNotif(x){
 function renderPainel(){
   const p=$("#npanel"); const n=S.notifs.filter(x=>!x.lida).length;
   p.innerHTML=`<div class="hd">${t("notificacoes")}<span class="sp"></span>${isSuper()?`<button class="lnk" data-x="respNotif" title="${L("Responsáveis","Recipients","负责人")}">⚙</button>`:""}${n?`<button class="lnk" data-a="lerTodas">${t("marcarLidas")}</button>`:""}</div><div class="lst">${
-    S.notifs.length?S.notifs.map(x=>`<div class="it ${x.lida?"":"nl"}" data-a="abrirNotif" data-v="${x.id}"><span class="av ${ladoDe(x.de_usuario)}">${ini(quem(x.de_usuario))}</span><div style="flex:1;min-width:0">${textoNotif(x)}<div class="mut">${esc(x.empresa&&x.empresa!=="GERAL"?x.empresa:(x.area==="financeiro"?L("Geral","General","通用"):(x.pedidos?x.pedidos.empresa:"")))} · ${fdt(x.atualizado_em||x.criado_em)}</div></div></div>`).join("")
+    S.notifs.length?S.notifs.map(x=>`<div class="it ${x.fixa?"urg":x.lida?"":"nl"}" data-a="abrirNotif" data-v="${x.id}"><span class="av ${ladoDe(x.de_usuario)}">${ini(quem(x.de_usuario))}</span><div style="flex:1;min-width:0">${textoNotif(x)}<div class="mut">${esc(x.empresa&&x.empresa!=="GERAL"?x.empresa:(x.area==="financeiro"?L("Geral","General","通用"):(x.pedidos?x.pedidos.empresa:"")))} · ${fdt(x.atualizado_em||x.criado_em)}</div></div></div>`).join("")
     :`<div class="empty" style="padding:30px">${t("semNotif")}</div>`}</div>`;
 }
 async function abrirNotif(id){
@@ -824,6 +880,7 @@ const L=(pt,en,zh)=>[pt,en,zh][LANGS[lang]]||pt;
 const isSuper=()=>((S.perfis[sess&&sess.user_id]||{}).papel==="super");
 const fnum=(v,d)=>v==null||v===""?"—":Number(v).toLocaleString(LOCALE[lang],{maximumFractionDigits:d==null?2:d});
 const rmb=v=>money(v,"RMB"), usd=v=>money(v,"USD");
+const fgw=v=>v==null||v===""?"—":Number(v).toLocaleString(LOCALE[lang],{minimumFractionDigits:2,maximumFractionDigits:2});
 S.cores=ls("hc_cores",{}); S.cats=[]; S.agentes=[]; S.est=null; S.conts=null; S.contAberto=null; S.fin=null; S.conta=ls("hc_conta","oficial");
 S.ff={busca:"",tipo:"",cat:"",emp:"",de:"",ate:""}; S.estBusca=""; S.contBusca=""; const CF0=()=>({busca:"",cde:"",cate:"",ede:"",eate:"",ag:"",ord:"dc_desc"}); S.cf=CF0();
 
@@ -1010,7 +1067,7 @@ function filtraConts(status){ const f=S.cf, b=f.busca.trim().toLowerCase();
   const [k,d]=f.ord.split("_"); const campo=k==="dc"?"data_carregamento":k==="eta"?"eta":"referencia";
   l.sort((a,b)=>{ const x=a[campo]||"", y=b[campo]||""; if(!x&&y) return 1; if(x&&!y) return -1; const r=String(x).localeCompare(String(y),undefined,{numeric:true}); return d==="desc"?-r:r; });
   return l; }
-function linhasConts(l){ return l.map(c=>`<tr class="click" data-x="contAbrir" data-v="${c.id}"><td class="b">${esc(c.referencia)}</td><td>${chipC(c.status)}${c.ocorrencias?` <span class="chip c-red" title="${esc(c.ocorrencias)}">⚠</span>`:""}</td><td class="nw">${fdate(c.data_carregamento)}</td><td class="nw">${fdate(c.etd)}</td><td class="nw">${fdate(c.eta)}</td><td>${esc(c.agente||"—")}</td><td>${esc(c.numero||"—")}</td><td class="n">${fnum(c.total_caixas,0)}</td><td class="n">${fnum(c.total_cbm,2)}</td><td class="n">${fnum(c.total_gw,1)}</td><td class="n b">${c.valor_rmb!=null?rmb(c.valor_rmb):"—"}</td></tr>`).join(""); }
+function linhasConts(l){ return l.map(c=>`<tr class="click" data-x="contAbrir" data-v="${c.id}"><td class="b">${esc(c.referencia)}</td><td><span data-x="contTrocaSt" data-v="${c.id}" title="${L("Clique para trocar o status","Click to change status","点击更改状态")}" style="cursor:pointer;display:inline-flex">${chipC(c.status)}<span class="mut" style="margin-left:3px;font-size:11px">▾</span></span>${c.ocorrencias?` <span class="chip c-red" title="${esc(c.ocorrencias)}">⚠</span>`:""}</td><td class="nw">${fdate(c.data_carregamento)}</td><td class="nw">${fdate(c.etd)}</td><td class="nw">${fdate(c.eta)}</td><td>${esc(c.agente||"—")}</td><td>${esc(c.numero||"—")}</td><td class="n">${fnum(c.total_caixas,0)}</td><td class="n">${fnum(c.total_cbm,2)}</td><td class="n">${fgw(c.total_gw)}</td><td class="n b">${c.valor_rmb!=null?rmb(c.valor_rmb):"—"}</td></tr>`).join(""); }
 const cabConts=()=>`<tr><th>${L("Referência","Reference","编号")}</th><th>${t("status")}</th><th>${L("Carregamento","Loading","装柜日期")}</th><th>ETD</th><th>ETA</th><th>${L("Agente","Forwarder","货代")}</th><th>${L("Contêiner","Container","柜号")}</th><th class="n">${L("Caixas","Ctns","箱数")}</th><th class="n">CBM</th><th class="n">G.W. (kg)</th><th class="n">${t("valor")}</th></tr>`;
 function modalChegaram(){ const l=filtraConts("chegou");
   const m=modal(`<div class="mh2"><h3>✓ ${L("Contêineres que chegaram","Arrived containers","已到港货柜")} (${l.length})</h3><span class="sp"></span><button class="ghost" data-a="fecharModal">✕</button></div>
@@ -1041,7 +1098,7 @@ function telaContainer(c){
   <div class="card"><div class="ph"><div style="flex:1"><h2>${esc(c.referencia)}</h2><div class="sub">${esc(c.empresa)} · ${esc(c.numero||"—")} · ${L("Carregado em","Loaded on","装柜")} ${fdate(c.data_carregamento)}</div></div>
    <div><label>${t("status")}</label><select data-x="contStatus" style="width:auto">${Object.keys(ST_C).map(s=>`<option value="${s}" ${c.status===s?"selected":""}>${L(...ST_C[s].slice(0,3))}</option>`).join("")}</select></div></div>
    <div class="kpis"><div class="kpi"><div class="l">${L("Caixas","Cartons","箱数")}</div><div class="v">${fnum(c.total_caixas,0)}</div></div><div class="kpi"><div class="l">CBM</div><div class="v">${fnum(c.total_cbm,2)}</div></div>
-   <div class="kpi"><div class="l">${L("Peso bruto","Gross weight","毛重")}</div><div class="v">${fnum(c.total_gw,1)} kg</div></div><div class="kpi"><div class="l">${t("valor")}</div><div class="v">${c.valor_rmb!=null?rmb(c.valor_rmb):"—"}</div></div>
+   <div class="kpi"><div class="l">${L("Peso bruto","Gross weight","毛重")}</div><div class="v">${fgw(c.total_gw)} kg</div></div><div class="kpi"><div class="l">${t("valor")}</div><div class="v">${c.valor_rmb!=null?rmb(c.valor_rmb):"—"}</div></div>
    <div class="kpi"><div class="l">ETA</div><div class="v">${fdate(c.eta)}</div></div></div></div>
   <div class="card"><div class="hd"><h3>${L("Dados do contêiner","Container details","货柜信息")}</h3></div><div class="bd"><form id="fCont"><div class="frm">
    <div><label>${L("Referência","Reference","编号")} *</label><input name="referencia" value="${esc(c.referencia)}" required></div>
@@ -1053,15 +1110,15 @@ function telaContainer(c){
    <div><label>${L("Frete contratado (US$)","Freight (US$)","运费(美元)")}</label><input name="frete_usd" inputmode="decimal" value="${c.frete_usd??""}"></div>
    <div><label>${L("Total caixas","Total cartons","总箱数")}</label><input name="total_caixas" inputmode="decimal" value="${c.total_caixas??""}" placeholder="${fnum(tot.cx,0)}"></div>
    <div><label>Total CBM</label><input name="total_cbm" inputmode="decimal" value="${c.total_cbm??""}" placeholder="${fnum(tot.cbm,3)}"></div>
-   <div><label>Total G.W. (kg)</label><input name="total_gw" inputmode="decimal" value="${c.total_gw??""}" placeholder="${fnum(tot.gw,1)}"></div>
+   <div><label>Total G.W. (kg)</label><input name="total_gw" inputmode="decimal" value="${c.total_gw??""}" placeholder="${fgw(tot.gw)}"></div>
    <div><label>${L("Valor total (¥)","Total value (¥)","总金额(¥)")}</label><input name="valor_rmb" inputmode="decimal" value="${c.valor_rmb??""}" placeholder="${fnum(tot.v,2)}"></div></div>
-   <div class="mut" style="margin-top:8px">${L("Somando os itens","Items sum","明细合计")}: ${fnum(tot.cx,0)} ${L("caixas","ctns","箱")} · ${fnum(tot.cbm,3)} CBM · ${fnum(tot.gw,1)} kg · ${rmb(tot.v)}</div>
+   <div class="mut" style="margin-top:8px">${L("Somando os itens","Items sum","明细合计")}: ${fnum(tot.cx,0)} ${L("caixas","ctns","箱")} · ${fnum(tot.cbm,3)} CBM · ${fgw(tot.gw)} kg · ${rmb(tot.v)}</div>
    <div class="right"><button>${t("salvar")}</button></div></form></div></div>
   <div class="card"><div class="hd"><h3>${L("Gastos do contêiner (¥)","Container costs (¥)","货柜费用(¥)")}</h3><span class="mut">${L("vão automaticamente para o Financeiro, com a data de carregamento","go to Finance automatically, dated on loading date","自动计入财务，日期为装柜日期")}</span></div><div class="bd"><form id="fGastos">
    <div class="frm" style="grid-template-columns:repeat(4,1fr)">${GASTOS.map(g=>`<div class="file" style="flex-direction:column;align-items:stretch;gap:6px"><b>${g[1]}</b><span class="mut">${g[2]==="oficial"?t("oficial"):t("privada")} · ${g[3]}</span><input name="${g[0]}" inputmode="decimal" value="${c[g[0]]??""}" placeholder="¥ 0,00"></div>`).join("")}</div>
    <div class="right"><button>${L("Salvar gastos","Save costs","保存费用")}</button></div></form></div></div>
   <div class="card"><div class="hd"><h3>${t("itens")}</h3><span class="mut">(${itens.length})</span></div><div class="tw"><table><tr><th>SKU</th><th>${t("espec")}</th><th>${L("Nome","Name","名称")}</th><th class="n">${L("Pçs/cx","Pcs/ctn","每箱")}</th><th class="n">${L("Caixas","Ctns","箱数")}</th><th class="n">${L("Peças","Pcs","件数")}</th><th class="n">${t("preco")}</th><th class="n">${t("total")}</th><th class="n">CBM</th><th class="n">G.W.</th><th>${t("estoque")}</th><th></th></tr>
-   ${itens.map(i=>`<tr><td class="b">${esc(i.sku)}</td><td>${esc(i.especificacao||"—")}</td><td>${esc(lang==="zh"&&i.nome_cn?i.nome_cn:i.nome)}</td><td class="n">${fnum(i.qtd_caixa)}</td><td class="n">${fnum(i.caixas)}</td><td class="n b">${qty(i.qtd)}</td><td class="n">${i.preco!=null?rmb(i.preco):"—"}</td><td class="n">${i.valor!=null?rmb(i.valor):"—"}</td><td class="n">${fnum(i.cbm,3)}</td><td class="n">${fnum(i.gw,1)}</td>
+   ${itens.map(i=>`<tr><td class="b">${esc(i.sku)}</td><td>${esc(i.especificacao||"—")}</td><td>${esc(lang==="zh"&&i.nome_cn?i.nome_cn:i.nome)}</td><td class="n">${fnum(i.qtd_caixa)}</td><td class="n">${fnum(i.caixas)}</td><td class="n b">${qty(i.qtd)}</td><td class="n">${i.preco!=null?rmb(i.preco):"—"}</td><td class="n">${i.valor!=null?rmb(i.valor):"—"}</td><td class="n">${fnum(i.cbm,3)}</td><td class="n">${fgw(i.gw)}</td>
      <td>${i.sem_estoque?`<span class="chip c-cinza">${L("não passou pelo estoque","not from stock","未经库存")}</span>`:i.produto_id?`<span class="chip ${num(i.baixa)>=num(i.qtd)?"c-verde":"c-amarelo"}">${L("baixa","deducted","已扣")} ${qty(i.baixa)}</span>`:`<span class="chip c-cinza">—</span>`}</td>
      <td><button class="ghost" data-x="itemQtd" data-v="${i.id}" title="${t("editar")}">✎</button></td></tr>`).join("")}</table></div></div>
   <div class="card"><div class="hd"><h3>⚠ ${L("Ocorrências","Occurrences","异常记录")}</h3></div><div class="bd"><form id="fOcor"><textarea name="ocorrencias" placeholder="${L("Nenhuma ocorrência","No occurrences","无异常")}">${esc(c.ocorrencias)}</textarea><div class="right"><button class="sec">${t("salvar")}</button></div></form></div></div>`;
@@ -1069,9 +1126,11 @@ function telaContainer(c){
 async function importarContainer(){
   const arq=await abrirArquivoXLSX(); const lido=lerPlanilha(arq.wb);
   { const [produtos,cont,aliases]=await Promise.all([api("estoque_produtos?empresa=eq."+S.aba+"&select=*"),api("estoque_contagens?empresa=eq."+S.aba+"&select=*&order=data_contagem.desc,id.desc&limit=30"),api("estoque_aliases?empresa=eq."+S.aba+"&select=*")]); S.est={empresa:S.aba,produtos,contagens:cont,aliases}; }
+  let correcoes=[]; try{ correcoes=await api("sku_correcoes?empresa=eq."+S.aba+"&select=*"); }catch(e){}
   const cab=Object.assign({empresa:S.aba},lido.cab); cab.arquivo_nome=arq.nome;
   const itens=lido.itens.map(i=>{ const ch=chaveDe(i.sku,i.cor); const s=sugestaoProduto(S.est.produtos,S.est.aliases,ch);
-    return Object.assign({},i,{chave:ch,especificacao:specExib(i.cor),alvo:s?String(s.p.id):"",confirmado:!s||s.tipo==="exato",sem_estoque:false,obs:""}); });
+    const corr=correcoes.find(x=>x.chave_origem===ch&&chaveDe(x.sku,x.especificacao)!==ch);
+    return Object.assign({},i,{chave:ch,especificacao:specExib(i.cor),alvo:s?String(s.p.id):"",confirmado:!s||s.tipo==="exato",sem_estoque:false,obs:"",corr:corr||null,corrPend:!!corr}); });
   const tot=itens.reduce((s,i)=>({cx:s.cx+num(i.caixas),cbm:s.cbm+num(i.cbm),gw:s.gw+num(i.gw),nw:s.nw+num(i.nw),v:s.v+num(i.valor)}),{cx:0,cbm:0,gw:0,nw:0,v:0});
   Object.assign(cab,{total_caixas:r2(tot.cx),total_cbm:Math.round(tot.cbm*1000)/1000,total_gw:r2(tot.gw),total_nw:r2(tot.nw),valor_rmb:r2(tot.v)});
   const ult=S.est.contagens[0]; const antes=!!(ult && cab.data_carregamento && cab.data_carregamento<=ult.data_contagem);
@@ -1079,16 +1138,21 @@ async function importarContainer(){
   ctx.box=modal(`<div class="mh2"><h3>${L("Importar packing list","Import packing list","导入装箱单")} · ${S.aba}</h3><span class="sp"></span><button class="ghost" data-a="fecharModal">✕</button></div><div class="mb" id="confCont"></div>`,true);
   renderConfCont(ctx);
 }
+function aplicarCorr(ctx,k){ const it=ctx.itens[k], co=it.corr; if(!co) return;
+  it.orig=it.sku+" · "+(it.cor||"—"); it.sku=co.sku; it.cor=co.especificacao||""; it.especificacao=specExib(it.cor); if(co.nome) it.nome=co.nome;
+  it.chave=chaveDe(it.sku,it.cor); const s=sugestaoProduto(S.est.produtos,S.est.aliases,it.chave); it.alvo=s?String(s.p.id):""; it.confirmado=!s||s.tipo==="exato"; it.corrPend=false; }
 function renderConfCont(ctx){
   const prods=S.est.produtos, c=ctx.cab;
   const linha=(i,k)=>{ const p=prods.find(x=>String(x.id)===String(i.alvo)); const saldo=p?Math.max(0,num(p.qtd)):0; const insuf=p&&ctx.baixar&&!i.sem_estoque&&num(i.qtd)>saldo;
     let st; if(i.sem_estoque) st=`<span class="chip c-cinza">${L("sem baixa","no deduction","不扣库存")}</span>`; else if(!p) st=`<span class="chip c-red">${L("não achado no estoque","not found in stock","库存中未找到")}</span>`; else if(!ctx.baixar) st=`<span class="chip c-cinza">${L("sem baixa","no deduction","不扣库存")}</span>`; else if(insuf) st=`<span class="chip c-red">${L("estoque insuficiente","insufficient stock","库存不足")}</span>`; else st=`<span class="chip c-verde">${L("ok","ok","正常")}</span>`;
-    return `<tr ${!i.confirmado||(!p&&!i.sem_estoque)||(insuf&&!i.obs.trim())?'style="background:#fff8e1"':""}><td class="mut">${i.linha}</td><td><b>${esc(i.sku)}</b> · ${esc(i.cor||"—")}<div class="mut">${esc(i.nome)}</div></td><td class="n b">${qty(i.qtd)}</td>
+    return `<tr ${i.corrPend||!i.confirmado||(!p&&!i.sem_estoque)||(insuf&&!i.obs.trim())?'style="background:#fff8e1"':""}><td class="mut">${i.linha}</td><td><b>${esc(i.sku)}</b> · ${esc(i.cor||"—")}<div class="mut">${esc(i.nome)}</div>
+      ${i.orig?`<div class="mut" style="margin-top:4px">${L("corrigido de","fixed from","原为")} ${esc(i.orig)}</div>`:""}
+      ${i.corrPend?`<div style="margin-top:6px">💡 ${L("Correção aprendida","Learned fix","已学习的更正")}: <b>${esc(i.corr.sku)} · ${esc(i.corr.especificacao||"—")}</b><div style="display:flex;gap:6px;margin-top:4px;flex-wrap:wrap"><button class="sec" style="padding:3px 10px" data-x="ccCorr" data-i="${k}">✓ ${L("Aplicar","Apply","应用")}</button><button class="ghost" style="padding:3px 10px" data-x="ccCorrIgn" data-i="${k}">${L("Manter original","Keep original","保留原样")}</button></div></div>`:""}</td><td class="n b">${qty(i.qtd)}</td>
      <td><select data-x="ccAlvo" data-i="${k}" style="min-width:250px" ${i.sem_estoque?"disabled":""}><option value="">— ${L("escolher produto do estoque","choose stock product","选择库存产品")} —</option>${prods.filter(x=>num(x.qtd)>0||String(x.id)===String(i.alvo)).map(x=>`<option value="${x.id}" ${String(i.alvo)===String(x.id)?"selected":""}>${esc(x.sku)} · ${esc(x.especificacao||"—")} (${qty(x.qtd)})</option>`).join("")}</select>
       ${!i.confirmado&&p?`<div style="margin-top:6px">💡 ${L("Sugestão aprendida","Learned suggestion","学习的建议")} <button class="sec" style="padding:3px 10px" data-x="ccConf" data-i="${k}">✓ ${L("Confirmar","Confirm","确认")}</button></div>`:""}
       <label style="display:flex;gap:6px;align-items:center;margin-top:6px;font-weight:500;color:var(--tx)"><input type="checkbox" data-x="ccSem" data-i="${k}" ${i.sem_estoque?"checked":""} style="width:auto"> ${L("Não passou pelo estoque / chegou na hora de carregar","Not from stock / arrived at loading","未经库存/装柜时到货")}</label></td>
      <td class="n">${p?qty(saldo):"—"}</td><td>${st}${insuf?`<input data-x="ccObs" data-i="${k}" placeholder="${L("Observação obrigatória","Required note","必填说明")}" value="${esc(i.obs)}" style="margin-top:6px;min-width:200px">`:""}</td></tr>`; };
-  const pend=ctx.itens.filter(i=>!i.sem_estoque&&(!i.alvo||!i.confirmado)).length + (ctx.baixar?ctx.itens.filter(i=>{const p=prods.find(x=>String(x.id)===String(i.alvo));return p&&!i.sem_estoque&&num(i.qtd)>Math.max(0,num(p.qtd))&&!i.obs.trim();}).length:0);
+  const pend=ctx.itens.filter(i=>i.corrPend).length + ctx.itens.filter(i=>!i.sem_estoque&&(!i.alvo||!i.confirmado)).length + (ctx.baixar?ctx.itens.filter(i=>{const p=prods.find(x=>String(x.id)===String(i.alvo));return p&&!i.sem_estoque&&num(i.qtd)>Math.max(0,num(p.qtd))&&!i.obs.trim();}).length:0);
   ctx.box.querySelector("#confCont").innerHTML=`
    ${ctx.outraEmp?`<div class="banner">⚠ ${L("A planilha é da","This file belongs to","此表格属于")} ${esc(ctx.outraEmp)}, ${L("e você está em","you are in","当前在")} ${S.aba}.</div>`:""}
    <form id="fCC"><div class="frm">
@@ -1100,7 +1164,7 @@ function renderConfCont(ctx){
    <div class="banner" style="margin-top:12px;${ctx.antes?"":"background:var(--pri2);border-color:#bfe6d4;color:var(--pri-d)"}">
     ${ctx.antes?`⚠ ${L("O carregamento","Loading date","装柜日期")} (${fdate(c.data_carregamento)}) ${L("é anterior ou igual à última contagem de estoque","is on/before the last stock count","早于或等于最近盘点")} (${fdate(ctx.ult.data_contagem)}). ${L("Este contêiner já pode estar descontado na contagem.","It may already be deducted in the count.","可能已在盘点中扣除。")}`:L("A baixa no estoque será feita ao importar.","Stock will be deducted on import.","导入时将扣减库存。")}
     <label style="display:flex;gap:8px;align-items:center;margin-top:6px;font-weight:600;color:inherit"><input type="checkbox" data-x="ccBaixar" ${ctx.baixar?"checked":""} style="width:auto"> ${L("Dar baixa no estoque","Deduct from stock","扣减库存")}</label></div>
-   ${ctx.itens.some(i=>!i.confirmado)?`<div style="margin-top:8px"><button class="lnk" data-x="ccConfTodas">💡 ${L("Confirmar todas as sugestões","Confirm all suggestions","全部确认")}</button></div>`:""}
+   ${ctx.itens.some(i=>!i.confirmado||i.corrPend)?`<div style="margin-top:8px"><button class="lnk" data-x="ccConfTodas">💡 ${L("Confirmar todas as sugestões","Confirm all suggestions","全部确认")}</button></div>`:""}
    <div class="tw xl" style="margin-top:10px;max-height:50vh"><table><tr><th>${L("Linha","Row","行")}</th><th>${L("Na planilha","In file","表格内容")}</th><th class="n">${L("Sai","Out","出库")}</th><th>${L("Produto do estoque","Stock product","库存产品")}</th><th class="n">${L("Saldo","Balance","库存")}</th><th>${L("Situação","Status","状态")}</th></tr>${ctx.itens.map(linha).join("")}</table></div>
    <div class="right">${pend?`<span class="mut" style="align-self:center">${pend} ${L("pendência(s) para resolver","item(s) to resolve","项待处理")}</span>`:""}<button class="sec" data-a="fecharModal">${t("cancelar")}</button><button data-x="ccSalvar" ${pend?"disabled":""}>${L("Importar contêiner","Import container","导入货柜")}</button></div>`;
   ctx.box._ctx=ctx;
@@ -1295,10 +1359,15 @@ document.addEventListener("click",async e=>{
   else if(x==="contRecarregar"){ await ocupado(el,async()=>{ if(S.contAberto){ await recarregarCont(S.contAberto); render(); } else { S.conts=null; render(); } }); }
   else if(x==="contAbrir"){ const md=el.closest(".modal"); if(md) md.remove(); S.contAberto=Number(v); render(); window.scrollTo(0,0); }
   else if(x==="contChegaram"){ modalChegaram(); }
+  else if(x==="contTrocaSt"){ const c=S.conts.lista.find(y=>y.id===Number(v)); if(!c) return; const novo=c.status==="chegou"?"carregado":"chegou"; const noModal=!!el.closest(".modal");
+    if(!confirm(L(`Marcar ${c.referencia} como ${novo==="chegou"?"chegou":"carregado"}?`,`Mark ${c.referencia} as ${novo==="chegou"?"arrived":"loaded"}?`,`将 ${c.referencia} 标记为${novo==="chegou"?"已到港":"已装柜"}？`))) return;
+    try{ await api("containers?id=eq."+c.id,{method:"PATCH",body:{status:novo}}); await recarregarCont(c.id); if(noModal){ el.closest(".modal").remove(); render(); modalChegaram(); } else render(); toast(t("salvo")); }catch(er){ toast(traduzErro2(er.message),true); } }
   else if(x==="cfLimpar"){ const o=S.cf.ord; S.cf=CF0(); S.cf.ord=o; render(); }
   else if(x==="contVoltar"){ S.contAberto=null; render(); }
   else if(x==="ccConf"){ const c=ctxE(); c.itens[i].confirmado=true; renderConfCont(c); }
-  else if(x==="ccConfTodas"){ const c=ctxE(); c.itens.forEach(it=>it.confirmado=true); renderConfCont(c); }
+  else if(x==="ccConfTodas"){ const c=ctxE(); c.itens.forEach((it,k)=>{ if(it.corrPend) aplicarCorr(c,k); }); c.itens.forEach(it=>it.confirmado=true); renderConfCont(c); }
+  else if(x==="ccCorr"){ const c=ctxE(); aplicarCorr(c,Number(el.dataset.i)); renderConfCont(c); }
+  else if(x==="ccCorrIgn"){ const c=ctxE(); c.itens[Number(el.dataset.i)].corrPend=false; renderConfCont(c); }
   else if(x==="ccSem"){ const c=ctxE(); c.itens[i].sem_estoque=el.checked; if(el.checked) c.itens[i].confirmado=true; renderConfCont(c); }
   else if(x==="ccBaixar"){ const c=ctxE(); c.baixar=el.checked; renderConfCont(c); }
   else if(x==="ccSalvar"){ const c=ctxE(); await ocupado(el,()=>salvarImportCont(c)); }
@@ -1309,8 +1378,11 @@ document.addEventListener("click",async e=>{
       <div class="right"><button class="sec" data-a="fecharModal">${t("cancelar")}</button>${temBaixa?`<button class="dang" data-x="contDel" data-v="0">${L("Excluir sem devolver","Delete, keep stock","删除不退回")}</button><button class="dang" data-x="contDel" data-v="1">${L("Excluir e devolver ao estoque","Delete and return to stock","删除并退回库存")}</button>`:`<button class="dang" data-x="contDel" data-v="0">${t("excluir")}</button>`}</div></div>`); }
   else if(x==="contDel"){ await ocupado(el,async()=>{ await rpc("excluir_container",{p_id:S.contAberto,p_devolver:v==="1"}); el.closest(".modal").remove(); S.conts.lista=S.conts.lista.filter(c=>c.id!==S.contAberto); S.contAberto=null; S.est=null; render(); toast(t("salvo")); }); }
   else if(x==="itemQtd"){ const c=S.conts.lista.find(y=>y.id===S.contAberto); const it=c.container_itens.find(y=>y.id===Number(v));
-    const m=modal(`<div class="mh2"><h3>${esc(it.sku)} · ${esc(it.especificacao||"—")}</h3><span class="sp"></span><button class="ghost" data-a="fecharModal">✕</button></div><div class="mb"><form id="fItemQtd" data-id="${it.id}" data-old="${it.qtd}" data-vinc="${it.produto_id&&!it.sem_estoque?1:0}">
-      <div class="frm"><div><label>${L("Peças","Pieces","件数")}</label><input name="q" inputmode="decimal" value="${it.qtd}" required></div><div class="full" id="iqPerg" style="display:none"><label style="display:flex;gap:8px;align-items:center;color:var(--tx)"><input type="checkbox" name="aj" checked style="width:auto"> ${L("Ajustar o estoque pela diferença","Adjust stock by the difference","按差额调整库存")}</label><input name="obs" placeholder="${L("Observação (se faltar estoque)","Note (if stock is short)","说明(库存不足时)")}" style="margin-top:6px"></div></div>
+    const m=modal(`<div class="mh2"><h3>${L("Editar item","Edit item","编辑产品")}</h3><span class="sp"></span><button class="ghost" data-a="fecharModal">✕</button></div><div class="mb"><form id="fItemQtd" data-id="${it.id}" data-old="${it.qtd}" data-vinc="${it.produto_id&&!it.sem_estoque?1:0}">
+      <div class="frm"><div><label>SKU *</label><input name="sku" value="${esc(it.sku)}" required></div><div><label>${t("espec")}</label><input name="esp" value="${esc(it.especificacao||"")}"></div>
+      <div class="full"><label>${L("Nome","Name","名称")}</label><input name="nome" value="${esc(it.nome||"")}"></div>
+      <div class="full mut" style="margin-top:-4px">${L("Trocar SKU, especificação ou nome só corrige o texto do contêiner (não mexe no estoque). O hub guarda a correção e sugere nas próximas packing lists.","Changing SKU/spec/name only fixes the container text (stock is not changed). The hub remembers the fix and suggests it in future packing lists.","修改SKU/规格/名称只更正货柜文字（不影响库存），系统会记住并在以后的装箱单中建议。")}</div>
+      <div><label>${L("Peças","Pieces","件数")}</label><input name="q" inputmode="decimal" value="${it.qtd}" required></div><div class="full" id="iqPerg" style="display:none"><label style="display:flex;gap:8px;align-items:center;color:var(--tx)"><input type="checkbox" name="aj" checked style="width:auto"> ${L("Ajustar o estoque pela diferença","Adjust stock by the difference","按差额调整库存")}</label><input name="obs" placeholder="${L("Observação (se faltar estoque)","Note (if stock is short)","说明(库存不足时)")}" style="margin-top:6px"></div></div>
       <div class="right"><button type="button" class="sec" data-a="fecharModal">${t("cancelar")}</button><button>${t("salvar")}</button></div></form></div>`); }
   else if(x==="finNovo") modalLanc(S.conta);
   else if(x==="finEdit") modalLanc(S.conta,S.fin.rows.find(r=>r.id===Number(v)));
@@ -1367,7 +1439,14 @@ document.addEventListener("submit",async e=>{
       await api("containers?id=eq."+S.contAberto,{method:"PATCH",body:b}); await recarregarCont(S.contAberto); render(); toast(t("salvo")); }
     else if(f.id==="fGastos"){ const b={}; GASTOS.forEach(g=>b[g[0]]=f[g[0]].value.trim()===""?null:num(f[g[0]].value)); await api("containers?id=eq."+S.contAberto,{method:"PATCH",body:b}); await recarregarCont(S.contAberto); S.fin=null; render(); toast(t("salvo")); }
     else if(f.id==="fOcor"){ await api("containers?id=eq."+S.contAberto,{method:"PATCH",body:{ocorrencias:f.ocorrencias.value.trim()||null}}); await recarregarCont(S.contAberto); render(); toast(t("salvo")); }
-    else if(f.id==="fItemQtd"){ const aj=f.dataset.vinc==="1"&&f.aj.checked; await rpc("ajustar_item_container",{p_item:Number(f.dataset.id),p_qtd:num(f.q.value),p_ajustar:aj,p_obs:f.obs.value||null}); f.closest(".modal").remove(); await recarregarCont(S.contAberto); S.est=null; render(); toast(t("salvo")); }
+    else if(f.id==="fItemQtd"){ const c=S.conts.lista.find(y=>y.id===S.contAberto), it=c.container_itens.find(y=>y.id===Number(f.dataset.id));
+      const sku=normSku(f.sku.value), esp=f.esp.value.trim()||null, nome=f.nome.value.trim()||null; if(!sku) throw new Error("SKU?");
+      if(sku!==(it.sku||"")||esp!==(it.especificacao||null)||nome!==(it.nome||null)){
+        await api("container_itens?id=eq."+it.id,{method:"PATCH",body:{sku,especificacao:esp,nome}});
+        const ch0=chaveDe(it.sku,it.especificacao), ch1=chaveDe(sku,esp);
+        if(ch0!==ch1) await api("sku_correcoes?on_conflict=empresa,chave_origem",{method:"POST",body:{empresa:c.empresa,chave_origem:ch0,sku,especificacao:esp,nome},prefer:"resolution=merge-duplicates"}); }
+      if(num(f.q.value)!==num(f.dataset.old)){ const aj=f.dataset.vinc==="1"&&f.aj.checked; await rpc("ajustar_item_container",{p_item:Number(f.dataset.id),p_qtd:num(f.q.value),p_ajustar:aj,p_obs:f.obs.value||null}); }
+      f.closest(".modal").remove(); await recarregarCont(S.contAberto); S.est=null; render(); toast(t("salvo")); }
     else if(f.id==="fLanc") await salvarLanc(f);
     else if(f.id==="fRecor"){ const valor=num(f.valor.value), dia=Math.round(num(f.dia.value)); if(valor<=0) throw new Error(t("valor")+"?"); if(dia<1||dia>31) throw new Error(L("Dia do mês","Day","日")+"?");
       if(f.fim.value&&f.fim.value<f.inicio.value) throw new Error(L("Fim antes do início","End before start","结束早于开始"));
@@ -1514,7 +1593,7 @@ function telaDash(){
     [perg.length,"💬",L("pedidos com pergunta sem resposta","orders with unanswered questions","个订单有未回复问题"),"pergunta"],
     [chegando.length,"🚢",L("contêineres chegando em 7 dias","containers arriving in 7 days","个货柜7天内到达"),"chegando"],
     [semDoc.length,"📄",L("contêineres sem ETA ou sem B/L","containers without ETA or B/L","个货柜缺ETA或提单"),"semdoc"]].filter(x=>x[0]>0);
-  const naoLidas=S.notifs.filter(x=>!x.lida).slice(0,5);
+  const naoLidas=S.notifs.filter(x=>!x.lida||x.fixa).slice(0,5);
   // indicadores
   const ind=emp=>{ const C=D.conts.filter(c=>!emp||c.empresa===emp), PD=cp.filter(p=>!emp||p.empresa===emp), PR=D.prods.filter(p=>!emp||p.empresa===emp);
     const cx=PR.reduce((s,p)=>s+(p.qtd_caixa?num(p.qtd)/num(p.qtd_caixa):0),0), cbm=PR.reduce((s,p)=>s+(p.qtd_caixa&&p.cx_l?num(p.qtd)/num(p.qtd_caixa)*p.cx_l*p.cx_w*p.cx_h/1e6:0),0);
@@ -1528,16 +1607,14 @@ function telaDash(){
   // gráficos
   const ms=mesesGraf(), lab=ms.map(m=>MESES[lang][Number(m.slice(5))-1]);
   const cMes=emps.map(e=>({n:e,c:COR_EMP[e],v:ms.map(m=>D.conts.filter(c=>c.empresa===e&&(c.data_carregamento||"").startsWith(m)).length)}));
-  const STC={aguardando_conf_brasil:"#1d64a8",aguardando_conf_china:"#c62828",aguardando_deposito:"#b08900",aguardando_embalagem:"#a23fb0",fabricando:"#1f4fd1",aguardando_pag_balanco:"#c2580c",a_caminho:"#5b2fb5",recebimento_parcial:"#65a30d",em_estoque:"#0f7a43"};
+  const STC={aguardando_conf_brasil:"#1d64a8",aguardando_conf_china:"#c62828",aguardando_deposito:"#b08900",aguardando_embalagem:"#a23fb0",fabricando:"#1f4fd1",aguardando_pag_balanco:"#c2580c",a_caminho:"#5b2fb5",recebimento_parcial:"#65a30d",em_estoque:"#0f7a43",em_atraso:"#b42318"};
   const porSt=STATUS_MANUAL.concat(STATUS_AUTO).map(s=>({n:t("st_"+s),c:STC[s],v:cp.filter(p=>((p.status||[]).concat(p._c.auto)).includes(s)).length})).filter(x=>x.v>0);
-  const fab={}; cp.filter(p=>noPer(p.data_pedido)&&p.fabrica).forEach(p=>fab[p.fabrica]=(fab[p.fabrica]||0)+1);
-  const topFab=Object.entries(fab).sort((a,b)=>b[1]-a[1]).slice(0,6).map(([n,v])=>({n,v}));
   const per=[["mes",L("Este mês","This month","本月")],["3m",L("3 meses","3 months","3个月")],["ano",L("Ano","Year","今年")],["tudo",L("Tudo","All","全部")]];
   return `${D.offline?`<div class="banner">${t("offline")}</div>`:""}
-  <div style="display:flex;align-items:center;gap:10px;margin-bottom:14px;flex-wrap:wrap"><div class="seg">${per.map(p=>`<button class="${S.dashPer===p[0]?"on":""}" data-x="dashPer" data-v="${p[0]}">${p[1]}</button>`).join("")}</div><span class="mut">${L("O período vale para contêineres, fábricas e gráficos.","Period applies to containers, factories and charts.","期间适用于货柜、工厂和图表。")}</span></div>
+  <div style="display:flex;align-items:center;gap:10px;margin-bottom:14px;flex-wrap:wrap"><div class="seg">${per.map(p=>`<button class="${S.dashPer===p[0]?"on":""}" data-x="dashPer" data-v="${p[0]}">${p[1]}</button>`).join("")}</div><span class="mut">${L("O período vale para contêineres e gráficos.","Period applies to containers and charts.","期间适用于货柜和图表。")}</span></div>
   <div class="dgrid2">
-   <div class="card"><div class="hd"><h3>🔔 ${L("Suas notificações","Your notifications","你的通知")}</h3><span class="sp"></span>${S.notifs.filter(x=>!x.lida).length?`<span class="chip c-red">${S.notifs.filter(x=>!x.lida).length}</span>`:""}</div>
-    ${naoLidas.length?naoLidas.map(x=>`<div class="dn" data-a="abrirNotif" data-v="${x.id}"><span class="av ${ladoDe(x.de_usuario)}">${ini(quem(x.de_usuario))}</span><div style="flex:1;min-width:0">${textoNotif(x)}<div class="mut">${fdt(x.atualizado_em||x.criado_em)}</div></div></div>`).join(""):`<div class="bd mut">${L("Nenhuma notificação nova","No new notifications","没有新通知")} ✓</div>`}</div>
+   <div class="card"><div class="hd"><h3>🔔 ${L("Suas notificações","Your notifications","你的通知")}</h3><span class="sp"></span>${S.notifs.filter(x=>!x.lida||x.fixa).length?`<span class="chip c-red">${S.notifs.filter(x=>!x.lida||x.fixa).length}</span>`:""}</div>
+    ${naoLidas.length?naoLidas.map(x=>`<div class="dn ${x.fixa?"urg":""}" data-a="abrirNotif" data-v="${x.id}"><span class="av ${ladoDe(x.de_usuario)}">${ini(quem(x.de_usuario))}</span><div style="flex:1;min-width:0">${textoNotif(x)}<div class="mut">${fdt(x.atualizado_em||x.criado_em)}</div></div></div>`).join(""):`<div class="bd mut">${L("Nenhuma notificação nova","No new notifications","没有新通知")} ✓</div>`}</div>
    <div class="card"><div class="hd"><h3>📋 ${L("Pendências","Pending items","待办")}</h3></div>
     ${pend.length?pend.map(p=>`<div class="dn" data-x="dashGo" data-v="${p[3]}"><span style="font-size:18px">${p[1]}</span><div style="flex:1"><b>${p[0]}</b> ${p[2]}</div><span class="mut">›</span></div>`).join(""):`<div class="bd ok">${L("Nada pendente","Nothing pending","没有待办")} ✓</div>`}</div></div>
   <div class="dgrid3">
@@ -1550,14 +1627,13 @@ function telaDash(){
   </div>
   <div class="dgrid2">
    <div class="card"><div class="hd"><h3>${L("Contêineres por mês","Containers per month","每月货柜")}</h3></div><div class="bd">${grafBarras(lab,cMes,v=>fnum(v,0),true)}</div></div>
-   <div class="card"><div class="hd"><h3>${L("Top fábricas por nº de pedidos","Top factories by number of orders","工厂订单数排名")}</h3></div><div class="bd">${grafH(topFab,v=>fnum(v,0))}</div></div>
    <div class="card"><div class="hd"><h3>${L("Pedidos por status","Orders by status","订单状态")}</h3></div><div class="bd">${grafH(porSt,v=>fnum(v,0))}</div></div></div>`;
 }
 function dashGo(v){
   const D=S.dash, cp=D.peds.map(p=>Object.assign({},p,{_c:calc(p)}));
   const empDe=arr=>{ const b=arr.filter(x=>x.empresa==="BAZZI").length, l=arr.filter(x=>x.empresa==="LOGBOX").length; return l>=b?"LOGBOX":"BAZZI"; };
   const irPed=(arr,filtro)=>{ S.aba=empDe(arr); lsSet("hc_aba",S.aba); S.sub="pedidos"; S.filtro=filtro; S.aberto=null; S.pedidos=[]; S.carregadoEm=null; render(); carregarPedidos().then(render); };
-  if(v==="atrasado") irPed(cp.filter(p=>p._c.atrasado),"_atrasado");
+  if(v==="atrasado") irPed(cp.filter(p=>p._c.atrasado),"em_atraso");
   else if(v==="pergunta") irPed(cp.filter(p=>p._c.pend>0),"_pergunta");
   else if(v==="pag") irPed(cp.filter(p=>p._c.total>0&&p._c.pctPago<99.99),"");
   else if(v==="camb"){ S.aba="FIN"; S.sub=""; S.conta="oficial"; S.finView="extrato"; lsSet("hc_aba","FIN"); render(); }
@@ -1622,6 +1698,11 @@ document.addEventListener("click",async e=>{
   else if(a==="editItens"){ S.editItens=true; render(); }
   else if(a==="cancelItens"){ S.editItens=false; render(); }
   else if(a==="salvarItens"){ await ocupado(el,salvarItens); }
+  else if(a==="addItemAuto"){ const tb=$("#tItensAuto tbody")||$("#tItensAuto"); const tot=tb.querySelector("tr.totI"); tot.insertAdjacentHTML("beforebegin",linhaItemAuto(null,0,(pedidoAberto()||{}).moeda)); const tr=tot.previousElementSibling; tr.querySelector("input").focus(); }
+  else if(a==="rmItem"){ const tr=el.closest("tr"); if(!tr.dataset.id){ tr.remove(); return; }
+    if(!confirm(L("Excluir este item?","Delete this item?","删除此产品？"))) return;
+    await ocupado(null,async()=>{ await api("pedido_itens?id=eq."+tr.dataset.id,{method:"DELETE"}); await recarregarPedido(S.aberto); render(); toast(t("salvo")); }); }
+  else if(a==="cobrar"){ await ocupado(el,async()=>{ await rpc("cobrar_atraso",{p_pedido:S.aberto}); await recarregarPedido(S.aberto); render(); const c=$("#secConversa"); if(c) c.scrollIntoView({behavior:"smooth"}); toast(L("Cobrança enviada ao everton","Request sent to everton","已向 everton 发送催问")); }); }
   else if(a==="tgStatus"){ const p=pedidoAberto(); let st=(p.status||[]).slice(); st=st.includes(v)?st.filter(s=>s!==v):st.concat(v);
     await ocupado(null,async()=>{ await api("pedidos?id=eq."+p.id,{method:"PATCH",body:{status:st}}); await recarregarPedido(p.id); render(); }); }
   else if(a==="arq"){ const w=window.open("","_blank"); try{ const u=await linkArquivo(v); if(w) w.location=u; else location.href=u; }catch(er){ if(w) w.close(); toast(er.message,true);} }
