@@ -417,7 +417,15 @@ const S = { aba: ls("hc_aba","BAZZI"), sub:"pedidos", pedidos:[], carregadoEm:nu
   ordem: "dp_asc", de:"", ate:"", modo: ls("hc_modo","tabela"),
   aberto:null, editItens:false, perfis:{}, hist:null, extra:null, notifs:[], destacar:null, menu:false };
 
-async function carregarPerfis(){ try{ const p=await api("perfis?select=id,usuario,lado,ativo,papel"); S.perfis={}; p.forEach(x=>S.perfis[x.id]=x); lsSet("hc_perfis",S.perfis);}catch(e){ S.perfis=ls("hc_perfis",{}); } }
+async function carregarPerfis(){ try{ const p=await api("perfis?select=id,usuario,lado,ativo,papel"); S.perfis={}; p.forEach(x=>S.perfis[x.id]=x); lsSet("hc_perfis",S.perfis);}catch(e){ S.perfis=ls("hc_perfis",{}); }
+  try{ S.respEmp=await api("notif_responsaveis?select=*"); lsSet("hc_resp",S.respEmp); }catch(e){ S.respEmp=ls("hc_resp",[]); } }
+const reMenc=u=>new RegExp("(^|[^a-z0-9_])@"+String(u).toLowerCase().replace(/[.*+?^${}()|[\]\\]/g,"\\$&")+"([^a-z0-9_]|$)");
+const marcadosEm=(tx,autor)=>Object.values(S.perfis||{}).filter(x=>x.id!==autor&&x.ativo!==false&&reMenc(x.usuario).test(String(tx||"").toLowerCase())).map(x=>x.id);
+function destinosPerg(m,p){ let d=marcadosEm(m.texto,m.autor); if(d.length) return d;
+  const ev=Object.values(S.perfis||{}).find(x=>x.usuario==="everton");
+  if(ev&&m.autor!==ev.id) return [ev.id];
+  return (S.respEmp||[]).filter(r=>r.empresa===p.empresa&&(S.perfis[r.usuario_id]||{}).lado==="brasil").map(r=>r.usuario_id); }
+function pergRespondida(m,msgs,d){ return msgs.some(r=>r.parent_id===m.id&&!r.excluida&&d.includes(r.autor)) || (m.urgente&&msgs.some(x=>x.id>m.id&&!x.excluida&&d.includes(x.autor))); }
 const quem = id => (S.perfis[id]||{}).usuario || "?";
 const ladoDe = id => (S.perfis[id]||{}).lado || "";
 
@@ -449,7 +457,8 @@ function calc(p){
   const qT=itens.reduce((s,i)=>s+num(i.quantidade),0), qR=itens.reduce((s,i)=>s+Math.min(rec[i.id]||0,num(i.quantidade)),0);
   const auto=[]; if(qR>0 && qT>0){ auto.push(qR>=qT?"em_estoque":"recebimento_parcial"); }
   const msgs=p.pedido_mensagens||[];
-  const pend=msgs.filter(m=>!m.parent_id && !m.excluida && !msgs.some(r=>r.parent_id===m.id && !r.excluida)).length;
+  const eu=sess&&sess.user_id;
+  const pend=msgs.filter(m=>{ if(m.parent_id||m.excluida) return false; const d=destinosPerg(m,p); return d.includes(eu)&&!pergRespondida(m,msgs,d); }).length;
   const atrasado = !!(p.previsao_entrega && p.previsao_entrega < hoje() && !(qT>0 && qR>=qT));
   if(atrasado) auto.push("em_atraso");
   return {itens,rec,total,pago,pctPago:total>0?Math.min(100,pago/total*100):0,pctRec:qT>0?qR/qT*100:0,auto,pend,atrasado,completo:qT>0&&qR>=qT};
@@ -524,6 +533,7 @@ function telaLista(){
     <div class="f"><label>${t("ordenar")}</label><select data-a="ordem">${["dp_desc","dp_asc","pv_asc","pv_desc"].map(o=>`<option value="${o}" ${S.ordem===o?"selected":""}>${t("o_"+o)}</option>`).join("")}</select></div>
     <div class="f"><label>${t("periodoDe")}</label><input type="date" data-a="de" value="${S.de}"></div>
     <div class="f"><label>${t("periodoAte")}</label><input type="date" data-a="ate" value="${S.ate}"></div>
+    <div class="f"><label>${L("Mês do pedido","Order month","下单月份")}</label>${selMes(S.pedidos.map(x=>x.data_pedido),S.de,S.ate,'data-a="mesPed"')}</div>
     ${S.de||S.ate||S.filtro||S.busca?`<div class="f"><label>&nbsp;</label><button class="ghost" data-a="limpar">✕ ${t("limpar")}</button></div>`:""}
     <span class="sp"></span>
     <div class="f"><label>&nbsp;</label><div style="display:flex;gap:8px"><div class="seg"><button class="${S.modo==="tabela"?"on":""}" data-a="modo" data-v="tabela">☰ ${t("tabela")}</button><button class="${S.modo==="cards"?"on":""}" data-a="modo" data-v="cards">▦ ${t("cartoes")}</button></div>
@@ -695,9 +705,8 @@ function secConversa(p){
    <form id="fPerg" class="newq"><textarea name="q" class="mencao" placeholder="${t("novaPergunta")}" required style="min-height:46px"></textarea><button>${t("enviar")}</button></form>
    <div style="margin-top:14px">${roots.length?roots.map(r=>{
      const reps=msgs.filter(m=>m.parent_id===r.id);
-     const respEv=r.urgente&&msgs.some(x=>x.id>r.id&&!x.excluida&&(S.perfis[x.autor]||{}).usuario==="everton");
-     const pend=!r.excluida && !reps.some(x=>!x.excluida) && !respEv;
-     return `<div class="thread ${r.urgente?"urg":pend?"pend":""}"><div class="tstat ${pend||r.urgente?"":"ok2"}">${r.urgente?"🚨 "+L("Cobrança de atraso","Delay request","延迟催问")+" · ":""}${pend?t("aguardandoResp"):t("respondida")}</div>${linhaMsg(r)}${reps.map(x=>linhaMsg(x,true)).join("")}
+     const dst=destinosPerg(r,p); const pend=!r.excluida && !pergRespondida(r,msgs,dst);
+     return `<div class="thread ${r.urgente?"urg":pend?"pend":""}"><div class="tstat ${pend||r.urgente?"":"ok2"}">${r.urgente?"🚨 "+L("Cobrança de atraso","Delay request","延迟催问")+" · ":""}${pend?t("aguardandoResp")+(dst.length?" · "+dst.map(id=>"@"+quem(id)).join(", "):""):t("respondida")}</div>${linhaMsg(r)}${reps.map(x=>linhaMsg(x,true)).join("")}
        <form class="fResp replybox" data-id="${r.id}"><input name="r" class="mencao" placeholder="${t("resposta")}" required autocomplete="off"><button>${t("responder")}</button></form></div>`;
    }).join(""):`<div class="mut">${t("semConversa")}</div>`}</div></div></div>`;
 }
@@ -725,7 +734,7 @@ async function carregarNotifs(){
     const vist=new Set(); S.notifs=fx.concat(ul).filter(x=>vist.has(x.id)?false:vist.add(x.id)); S.notifs.sort((a,b)=>(b.fixa?1:0)-(a.fixa?1:0)||b.id-a.id); atualizarSino(); if(S.aba==="DASH"&&S.dash&&!document.querySelector(".modal")) render(); }catch(e){}
 }
 const ACAO={
-  mencao:["marcou você em","mentioned you in","在以下内容中提到了你"], cobranca_atraso:["🚨 cobrou explicação do atraso do pedido","🚨 asked for an explanation of the delay of order","🚨 要求解释订单延迟："], cobranca_respondida:["respondeu a cobrança de atraso do pedido","replied to the delay request of order","回复了订单延迟催问："], ped_mensagem:["enviou mensagem no pedido","sent a message on order","在订单中发送了消息"],
+  mencao:["marcou você em","mentioned you in","在以下内容中提到了你"], cobranca_atraso:["🚨 cobrou explicação do atraso do pedido","🚨 asked for an explanation of the delay of order","🚨 要求解释订单延迟："], cobranca_respondida:["respondeu a cobrança de atraso do pedido","replied to the delay request of order","回复了订单延迟催问："], resposta:["respondeu sua pergunta no pedido","replied to your question in order","回复了你的问题："], ped_mensagem:["enviou mensagem no pedido","sent a message on order","在订单中发送了消息"],
   ped_criado:["criou o pedido","created order","创建了订单"], ped_excluido:["excluiu o pedido","deleted order","删除了订单"], ped_dados:["alterou os dados do pedido","edited order details","修改了订单信息"],
   ped_status:["mudou o status do pedido","changed status of order","修改了订单状态"], ped_anexo:["anexou arquivo no pedido","attached a file to order","上传了订单文件"], ped_itens:["alterou os itens do pedido","edited items of order","修改了订单产品"],
   ped_pagamento:["lançou pagamento no pedido","added payment to order","登记了订单付款"], ped_pagamento_exc:["excluiu pagamento do pedido","deleted payment of order","删除了订单付款"],
@@ -749,7 +758,7 @@ function textoNotif(x){
   else if(x.acao==="ped_recebimento"){ det=fdate(d.data); }
   else if(x.acao==="ped_anexo"){ det=esc(d.arquivo||""); }
   else if(x.acao==="cobranca_atraso"){ det=esc((d.texto||"").split("\n")[1]||"")+(x.fixa?`<div style="margin-top:3px"><span class="chip c-red">${L("Aguardando sua resposta","Waiting for your reply","等待你的回复")}</span></div>`:""); }
-  else if(x.acao==="mencao"||x.acao==="ped_mensagem"||x.acao==="cobranca_respondida"){ det=d.texto?`“${esc(d.texto)}”`:""; }
+  else if(x.acao==="mencao"||x.acao==="ped_mensagem"||x.acao==="cobranca_respondida"||x.acao==="resposta"){ det=d.texto?`“${esc(d.texto)}”`:""; }
   else if(x.acao==="cont_status"){ det=d.status==="chegou"?L("Chegou","Arrived","已到港"):L("Carregado","Loaded","已装柜"); }
   else if(x.acao==="est_contagem"){ alvo=""; det=fdate(d.data)+(d.arquivo?" · "+esc(d.arquivo):""); }
   else if(x.acao==="est_produto"){ det=`${qty(d.de)} → ${qty(d.para)} ${L("pçs","pcs","件")}`; }
@@ -880,6 +889,13 @@ const L=(pt,en,zh)=>[pt,en,zh][LANGS[lang]]||pt;
 const isSuper=()=>((S.perfis[sess&&sess.user_id]||{}).papel==="super");
 const fnum=(v,d)=>v==null||v===""?"—":Number(v).toLocaleString(LOCALE[lang],{maximumFractionDigits:d==null?2:d});
 const rmb=v=>money(v,"RMB"), usd=v=>money(v,"USD");
+const MESES_PT=["Janeiro","Fevereiro","Março","Abril","Maio","Junho","Julho","Agosto","Setembro","Outubro","Novembro","Dezembro"];
+const nomeMesF=ym=>{ const [y,m]=ym.split("-").map(Number); return lang==="pt"?MESES_PT[m-1]+"/"+y:lang==="zh"?y+"年"+m+"月":new Date(y,m-1,1).toLocaleString("en-US",{month:"long"})+"/"+y; };
+const fimMes=ym=>{ const [y,m]=ym.split("-").map(Number); return ym+"-"+String(new Date(y,m,0).getDate()).padStart(2,"0"); };
+const mesDe=(de,ate)=>de&&ate&&de.endsWith("-01")&&de.slice(0,7)===ate.slice(0,7)&&ate===fimMes(de.slice(0,7))?de.slice(0,7):"";
+function selMes(datas,de,ate,attrs){ const ms=[...new Set(datas.filter(Boolean).map(d=>String(d).slice(0,7)))].sort().reverse(); const sel=mesDe(de,ate);
+  if(sel&&!ms.includes(sel)) ms.unshift(sel);
+  return `<select ${attrs}><option value="">—</option>${ms.map(m=>`<option value="${m}" ${m===sel?"selected":""}>${nomeMesF(m)}</option>`).join("")}</select>`; }
 const fgw=v=>v==null||v===""?"—":Number(v).toLocaleString(LOCALE[lang],{minimumFractionDigits:2,maximumFractionDigits:2});
 S.cores=ls("hc_cores",{}); S.cats=[]; S.agentes=[]; S.est=null; S.conts=null; S.contAberto=null; S.fin=null; S.conta=ls("hc_conta","oficial");
 S.ff={busca:"",tipo:"",cat:"",emp:"",de:"",ate:""}; S.estBusca=""; S.contBusca=""; const CF0=()=>({busca:"",cde:"",cate:"",ede:"",eate:"",ag:"",ord:"dc_desc"}); S.cf=CF0();
@@ -1079,7 +1095,8 @@ function telaContainers(){
   const f=S.cf, l=filtraConts("carregado"), nCh=filtraConts("chegou").length, ags=[...new Set(S.conts.lista.map(c=>c.agente).filter(Boolean))].sort();
   const dt=(k,lab)=>`<div class="f"><label>${lab}</label><input type="date" data-x="cf" data-k="${k}" value="${f[k]}"></div>`;
   return `<div class="card"><div class="toolbar"><div class="f" style="flex:1 1 240px"><label>&nbsp;</label><input id="contBusca" placeholder="🔍 ${L("Buscar referência, contêiner, B/L, SKU…","Search reference, container, B/L, SKU…","搜索编号、柜号、提单、SKU…")}" value="${esc(f.busca)}"></div>
-   ${dt("cde",L("Carregamento de","Loading from","装柜 从"))}${dt("cate",L("até","to","至"))}${dt("ede",L("ETA de","ETA from","ETA 从"))}${dt("eate",L("até","to","至"))}
+   ${dt("cde",L("Carregamento de","Loading from","装柜 从"))}${dt("cate",L("até","to","至"))}<div class="f"><label>${L("Mês carregamento","Loading month","装柜月份")}</label>${selMes(S.conts.lista.map(c=>c.data_carregamento),f.cde,f.cate,'data-x="cfMes" data-k="c"')}</div>
+   ${dt("ede",L("ETA de","ETA from","ETA 从"))}${dt("eate",L("até","to","至"))}<div class="f"><label>${L("Mês ETA","ETA month","ETA 月份")}</label>${selMes(S.conts.lista.map(c=>c.eta),f.ede,f.eate,'data-x="cfMes" data-k="e"')}</div>
    <div class="f"><label>${L("Agente","Forwarder","货代")}</label><select data-x="cf" data-k="ag"><option value="">${L("Todos","All","全部")}</option>${ags.map(a=>`<option ${f.ag===a?"selected":""}>${esc(a)}</option>`).join("")}</select></div>
    <div class="f"><label>${t("ordenar")}</label><select data-x="cf" data-k="ord">${Object.keys(ORD_C).map(o=>`<option value="${o}" ${f.ord===o?"selected":""}>${L(...ORD_C[o])}</option>`).join("")}</select></div>
    ${f.busca||f.cde||f.cate||f.ede||f.eate||f.ag?`<div class="f"><label>&nbsp;</label><button class="ghost" data-x="cfLimpar">✕ ${L("Limpar","Clear","清除")}</button></div>`:""}
@@ -1413,6 +1430,7 @@ document.addEventListener("change",async e=>{
   else if(x==="ccAlvo"){ ctx.itens[i].alvo=el.value; ctx.itens[i].confirmado=true; renderConfCont(ctx); }
   else if(x==="ff"){ S.ff[el.dataset.k]=el.value; render(); }
   else if(x==="cf"){ S.cf[el.dataset.k]=el.value; render(); }
+  else if(x==="cfMes"){ const k=el.dataset.k, v=el.value; S.cf[k+"de"]=v?v+"-01":""; S.cf[k+(k==="c"?"ate":"ate")]=v?fimMes(v):""; render(); }
   else if(x==="contStatus"){ try{ await api("containers?id=eq."+S.contAberto,{method:"PATCH",body:{status:el.value}}); await recarregarCont(S.contAberto); render(); toast(t("salvo")); }catch(er){ toast(traduzErro2(er.message),true); } }
   else if(x==="lCat"){ el.closest("form")._r(); }
   else if(el.name==="agente" && el.value==="__novo"){ const n=prompt(L("Nome do novo agente de carga","New forwarder name","新货代名称")); if(n&&n.trim()){ try{ await api("agentes",{method:"POST",body:{nome:n.trim()}}); }catch(er){} S.agentes=await api("agentes?select=*&order=nome"); const o=document.createElement("option"); o.textContent=n.trim(); o.selected=true; el.insertBefore(o,el.lastElementChild); } else el.value=""; }
@@ -1664,6 +1682,7 @@ document.addEventListener("change",async e=>{
   else if(a==="ordem"){ S.ordem=e.target.value; render(); }
   else if(a==="de"){ S.de=e.target.value; render(); }
   else if(a==="ate"){ S.ate=e.target.value; render(); }
+  else if(a==="mesPed"){ const v=e.target.value; S.de=v?v+"-01":""; S.ate=v?fimMes(v):""; render(); }
 });
 document.addEventListener("input",e=>{
   if(e.target.id==="busca"){ S.busca=e.target.value; const pos=e.target.selectionStart; render(); const b=$("#busca"); b.focus(); b.setSelectionRange(pos,pos); return; }
@@ -1757,6 +1776,7 @@ document.addEventListener("submit",async e=>{
       await recarregarPedido(S.aberto); render(); toast(falhas.length? "Fotos: "+falhas.join(", ")+" ✕" : t("salvo"), !!falhas.length); }); }
   else if(f.id==="fPerg"){ await ocupado(btn,async()=>{
       const tx=f.q.value.trim(); if(!tx) return;
+      if(!marcadosEm(tx,sess.user_id).length) throw new Error(L("Marque quem deve responder (use @ e o nome, ex.: @everton)","Tag who should answer (use @name, e.g. @everton)","请用 @ 标记需要回答的人（例如 @everton）"));
       await api("pedido_mensagens",{method:"POST",body:{pedido_id:S.aberto,texto:tx,lado:ladoDe(sess.user_id)||null}}); await recarregarPedido(S.aberto); render(); }); }
   else if(f.classList.contains("fResp")){ await ocupado(btn,async()=>{
       const tx=f.r.value.trim(); if(!tx) return;
