@@ -605,6 +605,21 @@ function linhaItemAuto(i,rec,moeda){
   <td class="n" data-tot>${i.id?money(num(i.quantidade)*num(i.preco_unit),moeda):"—"}</td><td class="n">${i.id?qty(rec):"—"}</td><td class="n ${pd>0?"bad":"ok"}" data-pd>${i.id?qty(pd):"—"}</td>
   <td>${rec>0?`<span class="mut" title="${t("recebido")}">✓</span>`:`<button class="ghost" data-a="rmItem" data-v="${i.id||""}" title="${t("excluir")}">✕</button>`}</td></tr>`;
 }
+async function autoCont(el){
+  const c=S.conts&&S.conts.lista.find(y=>y.id===S.contAberto), k=el.name; if(!c||!k) return;
+  const NUM=["frete_usd","total_caixas","total_cbm","total_gw","valor_rmb"], G=GASTOS.map(g=>g[0]);
+  const v=el.value.trim(); let val=NUM.includes(k)||G.includes(k)?(v===""?null:num(v)):(v||null);
+  if(k==="agente"&&val==="__novo") return;
+  if(G.includes(k)&&val===0) val=null;
+  if(k==="referencia"&&!val){ el.value=c.referencia; toast(L("Informe a referência","Enter the reference","请填写编号"),true); return; }
+  const old=c[k]??null; if(old===val||(typeof val==="number"&&old!=null&&num(old)===val)) return;
+  const card=G.includes(k)?"gastos":"cont";
+  marcaSv(card,L("salvando…","saving…","保存中…"),"");
+  try{ await api("containers?id=eq."+c.id,{method:"PATCH",body:{[k]:val}}); c[k]=val; sujo=false; if(G.includes(k)) S.fin=null;
+    marcaSv(card,t("salvo"),"ok"); agendarRender(); }
+  catch(er){ el.value=old??""; marcaSv(card,"✕ "+L("não salvou","not saved","未保存"),"err"); toast(traduzErro2(er.message),true); }
+}
+document.addEventListener("change",e=>{ const el=e.target; if(el.form&&(el.form.id==="fCont"||el.form.id==="fGastos")&&el.name) autoCont(el); });
 function marcaSv(k,txt,cls){ S.sv={k,txt,cls,em:Date.now()}; const e=document.getElementById("sv_"+k); if(e){ e.textContent=txt; e.className="sv "+(cls||""); } }
 function agendarRender(){ const a=document.activeElement; if(a&&a.closest&&a.closest("[data-auto]")) S.pendRender=true; else render(); }
 document.addEventListener("focusout",()=>{ setTimeout(()=>{ if(!S.pendRender) return; const a=document.activeElement; if(a&&a.closest&&a.closest("[data-auto]")) return; S.pendRender=false; render(); },250); });
@@ -614,7 +629,7 @@ async function autoDados(el){
   if(k==="nome_pedido"&&!v){ el.value=p.nome_pedido; toast(t("nomeObrig"),true); return; }
   const val=v||null; if((p[k]??null)===val) return;
   marcaSv("dados",L("salvando…","saving…","保存中…"),"");
-  try{ await api("pedidos?id=eq."+p.id,{method:"PATCH",body:{[k]:val}}); p[k]=val; sujo=false; marcaSv("dados","✓ "+t("salvo"),"ok");
+  try{ await api("pedidos?id=eq."+p.id,{method:"PATCH",body:{[k]:val}}); p[k]=val; sujo=false; marcaSv("dados",t("salvo"),"ok");
     if(k==="data_confirmacao"||k==="nome_pedido"){ await recarregarPedido(p.id); } agendarRender(); }
   catch(er){ el.value=p[k]||""; marcaSv("dados","✕ "+L("não salvou","not saved","未保存"),"err"); toast(er.message,true); }
 }
@@ -627,7 +642,7 @@ async function autoItem(el){
     const ordem=Math.max(-1,...(p.pedido_itens||[]).map(i=>i.ordem||0))+1;
     marcaSv("itens",L("salvando…","saving…","保存中…"),"");
     try{ const [n]=await api("pedido_itens",{method:"POST",body:{pedido_id:p.id,produto:g("produto"),sku:valor("sku"),especificacao:valor("especificacao"),quantidade:valor("quantidade"),preco_unit:valor("preco_unit"),ordem},prefer:"return=representation"});
-      tr.dataset.id=n.id; (p.pedido_itens=p.pedido_itens||[]).push(n); const b=tr.querySelector('[data-a="rmItem"]'); if(b) b.dataset.v=n.id; marcaSv("itens","✓ "+t("salvo"),"ok"); sujo=false; atualizarTotaisItens(p); agendarRender(); }
+      tr.dataset.id=n.id; (p.pedido_itens=p.pedido_itens||[]).push(n); const b=tr.querySelector('[data-a="rmItem"]'); if(b) b.dataset.v=n.id; marcaSv("itens",t("salvo"),"ok"); sujo=false; atualizarTotaisItens(p); agendarRender(); }
     catch(er){ marcaSv("itens","✕","err"); toast(er.message,true); } finally{ delete tr.dataset.salvando; }
     return;
   }
@@ -635,7 +650,7 @@ async function autoItem(el){
   if(f==="produto"&&!g("produto")){ el.value=it.produto||""; toast(L("Informe o produto","Enter the product","请填写产品"),true); return; }
   const val=valor(f); if((it[f]??null)===val||(typeof val==="number"&&num(it[f])===val)) return;
   marcaSv("itens",L("salvando…","saving…","保存中…"),"");
-  try{ await api("pedido_itens?id=eq."+it.id,{method:"PATCH",body:{[f]:val}}); it[f]=val; sujo=false; marcaSv("itens","✓ "+t("salvo"),"ok"); atualizarTotaisItens(p); agendarRender(); }
+  try{ await api("pedido_itens?id=eq."+it.id,{method:"PATCH",body:{[f]:val}}); it[f]=val; sujo=false; marcaSv("itens",t("salvo"),"ok"); atualizarTotaisItens(p); agendarRender(); }
   catch(er){ el.value=it[f]??""; marcaSv("itens","✕","err"); toast(er.message,true); }
 }
 function atualizarTotaisItens(p){ const c=calc(p), tb=document.getElementById("tItensAuto"); if(!tb) return;
@@ -1123,7 +1138,7 @@ function telaContainer(c){
    <div class="kpis"><div class="kpi"><div class="l">${L("Caixas","Cartons","箱数")}</div><div class="v">${fnum(c.total_caixas,0)}</div></div><div class="kpi"><div class="l">CBM</div><div class="v">${fnum(c.total_cbm,2)}</div></div>
    <div class="kpi"><div class="l">${L("Peso bruto","Gross weight","毛重")}</div><div class="v">${fgw(c.total_gw)} kg</div></div><div class="kpi"><div class="l">${t("valor")}</div><div class="v">${c.valor_rmb!=null?rmb(c.valor_rmb):"—"}</div></div>
    <div class="kpi"><div class="l">ETA</div><div class="v">${fdate(c.eta)}</div></div></div></div>
-  <div class="card"><div class="hd"><h3>${L("Dados do contêiner","Container details","货柜信息")}</h3></div><div class="bd"><form id="fCont"><div class="frm">
+  <div class="card"><div class="hd"><h3>${L("Dados do contêiner","Container details","货柜信息")}</h3><span class="sp"></span>${svTag("cont")}<span class="mut" style="font-size:12px;margin-left:8px">${L("salva automaticamente","saves automatically","自动保存")}</span></div><div class="bd"><form id="fCont" data-auto="1"><div class="frm">
    <div><label>${L("Referência","Reference","编号")} *</label><input name="referencia" value="${esc(c.referencia)}" required></div>
    <div><label>SO / Booking</label><input name="so_booking" value="${esc(c.so_booking)}"></div><div><label>${L("Nº do B/L","B/L No.","提单号")}</label><input name="bl" value="${esc(c.bl)}"></div>
    <div><label>${L("Nº do contêiner","Container No.","柜号")}</label><input name="numero" value="${esc(c.numero)}"></div><div><label>${L("Nº do lacre","Seal No.","封条号")}</label><input name="lacre" value="${esc(c.lacre)}"></div>
@@ -1135,11 +1150,10 @@ function telaContainer(c){
    <div><label>Total CBM</label><input name="total_cbm" inputmode="decimal" value="${c.total_cbm??""}" placeholder="${fnum(tot.cbm,3)}"></div>
    <div><label>Total G.W. (kg)</label><input name="total_gw" inputmode="decimal" value="${c.total_gw??""}" placeholder="${fgw(tot.gw)}"></div>
    <div><label>${L("Valor total (¥)","Total value (¥)","总金额(¥)")}</label><input name="valor_rmb" inputmode="decimal" value="${c.valor_rmb??""}" placeholder="${fnum(tot.v,2)}"></div></div>
-   <div class="mut" style="margin-top:8px">${L("Somando os itens","Items sum","明细合计")}: ${fnum(tot.cx,0)} ${L("caixas","ctns","箱")} · ${fnum(tot.cbm,3)} CBM · ${fgw(tot.gw)} kg · ${rmb(tot.v)}</div>
-   <div class="right"><button>${t("salvar")}</button></div></form></div></div>
-  <div class="card"><div class="hd"><h3>${L("Gastos do contêiner (¥)","Container costs (¥)","货柜费用(¥)")}</h3><span class="mut">${L("vão automaticamente para o Financeiro, com a data de carregamento","go to Finance automatically, dated on loading date","自动计入财务，日期为装柜日期")}</span></div><div class="bd"><form id="fGastos">
+   <div class="mut" style="margin-top:8px">${L("Somando os itens","Items sum","明细合计")}: ${fnum(tot.cx,0)} ${L("caixas","ctns","箱")} · ${fnum(tot.cbm,3)} CBM · ${fgw(tot.gw)} kg · ${rmb(tot.v)}</div></form></div></div>
+  <div class="card"><div class="hd"><h3>${L("Gastos do contêiner (¥)","Container costs (¥)","货柜费用(¥)")}</h3><span class="mut">${L("vão automaticamente para o Financeiro, com a data de carregamento","go to Finance automatically, dated on loading date","自动计入财务，日期为装柜日期")}</span><span class="sp"></span>${svTag("gastos")}<span class="mut" style="font-size:12px;margin-left:8px">${L("salva automaticamente","saves automatically","自动保存")}</span></div><div class="bd"><form id="fGastos" data-auto="1">
    <div class="frm" style="grid-template-columns:repeat(4,1fr)">${GASTOS.map(g=>`<div class="file" style="flex-direction:column;align-items:stretch;gap:6px"><b>${g[1]}</b><span class="mut">${g[2]==="oficial"?t("oficial"):t("privada")} · ${g[3]}</span><input name="${g[0]}" inputmode="decimal" value="${c[g[0]]??""}" placeholder="¥ 0,00"></div>`).join("")}</div>
-   <div class="right"><button>${L("Salvar gastos","Save costs","保存费用")}</button></div></form></div></div>
+</form></div></div>
   <div class="card"><div class="hd"><h3>${t("itens")}</h3><span class="mut">(${itens.length})</span></div><div class="tw"><table><tr><th>SKU</th><th>${t("espec")}</th><th>${L("Nome","Name","名称")}</th><th class="n">${L("Pçs/cx","Pcs/ctn","每箱")}</th><th class="n">${L("Caixas","Ctns","箱数")}</th><th class="n">${L("Peças","Pcs","件数")}</th><th class="n">${t("preco")}</th><th class="n">${t("total")}</th><th class="n">CBM</th><th class="n">G.W.</th><th>${t("estoque")}</th><th></th></tr>
    ${itens.map(i=>`<tr><td class="b">${esc(i.sku)}</td><td>${esc(i.especificacao||"—")}</td><td>${esc(lang==="zh"&&i.nome_cn?i.nome_cn:i.nome)}</td><td class="n">${fnum(i.qtd_caixa)}</td><td class="n">${fnum(i.caixas)}</td><td class="n b">${qty(i.qtd)}</td><td class="n">${i.preco!=null?rmb(i.preco):"—"}</td><td class="n">${i.valor!=null?rmb(i.valor):"—"}</td><td class="n">${fnum(i.cbm,3)}</td><td class="n">${fgw(i.gw)}</td>
      <td>${i.sem_estoque?`<span class="chip c-cinza">${L("não passou pelo estoque","not from stock","未经库存")}</span>`:i.produto_id?`<span class="chip ${num(i.baixa)>=num(i.qtd)?"c-verde":"c-amarelo"}">${L("baixa","deducted","已扣")} ${qty(i.baixa)}</span>`:`<span class="chip c-cinza">—</span>`}</td>
@@ -1454,9 +1468,11 @@ document.addEventListener("change",async e=>{
   else if(x==="ccAlvo"){ ctx.itens[i].alvo=el.value; ctx.itens[i].confirmado=true; renderConfCont(ctx); }
   else if(x==="ff"){ S.ff[el.dataset.k]=el.value; render(); }
   else if(x==="cf"){ S.cf[el.dataset.k]=el.value; render(); }
-  else if(x==="contStatus"){ try{ await api("containers?id=eq."+S.contAberto,{method:"PATCH",body:{status:el.value}}); await recarregarCont(S.contAberto); render(); toast(t("salvo")); }catch(er){ toast(traduzErro2(er.message),true); } }
+  else if(x==="contStatus"){ const c0=S.conts.lista.find(y=>y.id===S.contAberto);
+    if(!confirm(L(`Marcar ${c0.referencia} como ${el.value==="chegou"?"chegou":"carregado"}?`,`Mark ${c0.referencia} as ${el.value==="chegou"?"arrived":"loaded"}?`,`将 ${c0.referencia} 标记为${el.value==="chegou"?"已到港":"已装柜"}？`))){ el.value=c0.status; return; }
+    try{ await api("containers?id=eq."+S.contAberto,{method:"PATCH",body:{status:el.value}}); await recarregarCont(S.contAberto); render(); toast(t("salvo")); }catch(er){ toast(traduzErro2(er.message),true); } }
   else if(x==="lCat"||x==="lMoeda"){ el.closest("form")._r(); }
-  else if(el.name==="agente" && el.value==="__novo"){ const n=prompt(L("Nome do novo agente de carga","New forwarder name","新货代名称")); if(n&&n.trim()){ try{ await api("agentes",{method:"POST",body:{nome:n.trim()}}); }catch(er){} S.agentes=await api("agentes?select=*&order=nome"); const o=document.createElement("option"); o.textContent=n.trim(); o.selected=true; el.insertBefore(o,el.lastElementChild); } else el.value=""; }
+  else if(el.name==="agente" && el.value==="__novo"){ const n=prompt(L("Nome do novo agente de carga","New forwarder name","新货代名称")); if(n&&n.trim()){ try{ await api("agentes",{method:"POST",body:{nome:n.trim()}}); }catch(er){} S.agentes=await api("agentes?select=*&order=nome"); const o=document.createElement("option"); o.textContent=n.trim(); o.selected=true; el.insertBefore(o,el.lastElementChild); if(el.form&&el.form.id==="fCont") autoCont(el); } else el.value=""; }
 });
 document.addEventListener("input",e=>{
   const el=e.target;
