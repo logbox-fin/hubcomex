@@ -342,6 +342,18 @@ const t = k => (T[k]||[k])[LANGS[lang]] || (T[k]||[k])[0];
 const esc = s => String(s==null?"":s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const num = v => { const n = parseFloat(String(v).replace(",",".")); return isNaN(n)?0:n; };
 const r2 = v => Math.round(v*100)/100;
+// número digitado pelo usuário: segue o idioma (pt 1.500,50 · en/zh 1,500.50) com trava de segurança
+function numIn(v){ if(typeof v==="number") return v; let s=String(v??"").trim().replace(/[^\d.,\-]/g,""); if(!s) return 0;
+  let dec=lang==="pt"?",":".", mil=lang==="pt"?".":",";
+  if(s.includes(".")&&s.includes(",")){ dec=s.lastIndexOf(".")>s.lastIndexOf(",")?".":","; mil=dec==="."?",":"."; }
+  else if(s.split(dec).length>2){ const t=dec; dec=mil; mil=t; }
+  else if(!s.includes(dec)){ const p=s.split(mil); if(p.length===2&&(/^\d{1,2}$/.test(p[1])||/^-?0?$/.test(p[0]))) s=p[0]+dec+p[1]; }
+  s=s.split(mil).join("").replace(dec,"."); const n=parseFloat(s); return isNaN(n)?0:n; }
+// valor para mostrar dentro de um campo: c = casas (0,2,3) ou "q" (quantidade: até 2 casas)
+function fmtIn(v,c){ if(v==null||v==="") return ""; const n=typeof v==="number"?v:numIn(v); if(isNaN(n)) return "";
+  const o=c==="q"?{minimumFractionDigits:0,maximumFractionDigits:2}:{minimumFractionDigits:Number(c),maximumFractionDigits:Number(c)};
+  return n.toLocaleString(LOCALE[lang],o); }
+document.addEventListener("focusout",e=>{ const el=e.target; if(el&&el.dataset&&el.dataset.fmt&&el.value.trim()!=="") el.value=fmtIn(numIn(el.value),el.dataset.fmt); },true);
 function money(v,m){return (m==="USD"?"US$ ":m==="BRL"?"R$ ":"¥ ")+Number(v||0).toLocaleString(LOCALE[lang],{minimumFractionDigits:2,maximumFractionDigits:2})}
 function qty(v){return Number(v||0).toLocaleString(LOCALE[lang],{maximumFractionDigits:2})}
 function fdate(d){if(!d)return "—";const [y,m,dd]=String(d).slice(0,10).split("-");return lang==="pt"?`${dd}/${m}/${y}`:`${y}-${m}-${dd}`}
@@ -601,14 +613,14 @@ function secItens(p,c){
 function linhaItemAuto(i,rec,moeda){
   i=i||{}; const pd=Math.max(0,num(i.quantidade)-rec);
   return `<tr data-id="${i.id||""}"><td><input data-f="produto" value="${esc(i.produto)}" style="min-width:150px" ${i.id?"":`placeholder="${t("produto")} *"`}></td><td><input data-f="sku" value="${esc(i.sku)}" style="min-width:90px"></td><td><input data-f="especificacao" value="${esc(i.especificacao)}" style="min-width:110px"></td>
-  <td><input data-f="quantidade" inputmode="decimal" value="${i.quantidade!=null?i.quantidade:""}" style="text-align:right"></td><td><input data-f="preco_unit" inputmode="decimal" value="${i.preco_unit!=null?i.preco_unit:""}" style="text-align:right"></td>
+  <td><input data-f="quantidade" inputmode="decimal" data-fmt="q" value="${fmtIn(i.quantidade,"q")}" style="text-align:right"></td><td><input data-f="preco_unit" inputmode="decimal" data-fmt="2" value="${fmtIn(i.preco_unit,2)}" style="text-align:right"></td>
   <td class="n" data-tot>${i.id?money(num(i.quantidade)*num(i.preco_unit),moeda):"—"}</td><td class="n">${i.id?qty(rec):"—"}</td><td class="n ${pd>0?"bad":"ok"}" data-pd>${i.id?qty(pd):"—"}</td>
   <td>${rec>0?`<span class="mut" title="${t("recebido")}">✓</span>`:`<button class="ghost" data-a="rmItem" data-v="${i.id||""}" title="${t("excluir")}">✕</button>`}</td></tr>`;
 }
 async function autoCont(el){
   const c=S.conts&&S.conts.lista.find(y=>y.id===S.contAberto), k=el.name; if(!c||!k) return;
   const NUM=["frete_usd","total_caixas","total_cbm","total_gw","valor_rmb"], G=GASTOS.map(g=>g[0]);
-  const v=el.value.trim(); let val=NUM.includes(k)||G.includes(k)?(v===""?null:num(v)):(v||null);
+  const v=el.value.trim(); let val=NUM.includes(k)||G.includes(k)?(v===""?null:numIn(v)):(v||null);
   if(k==="agente"&&val==="__novo") return;
   if(G.includes(k)&&val===0) val=null;
   if(k==="referencia"&&!val){ el.value=c.referencia; toast(L("Informe a referência","Enter the reference","请填写编号"),true); return; }
@@ -617,7 +629,7 @@ async function autoCont(el){
   marcaSv(card,L("salvando…","saving…","保存中…"),"");
   try{ await api("containers?id=eq."+c.id,{method:"PATCH",body:{[k]:val}}); c[k]=val; sujo=false; if(G.includes(k)) S.fin=null;
     marcaSv(card,t("salvo"),"ok"); agendarRender(); }
-  catch(er){ el.value=old??""; marcaSv(card,"✕ "+L("não salvou","not saved","未保存"),"err"); toast(traduzErro2(er.message),true); }
+  catch(er){ el.value=el.dataset.fmt?fmtIn(old,el.dataset.fmt):(old??""); marcaSv(card,"✕ "+L("não salvou","not saved","未保存"),"err"); toast(traduzErro2(er.message),true); }
 }
 document.addEventListener("change",e=>{ const el=e.target; if(el.form&&(el.form.id==="fCont"||el.form.id==="fGastos")&&el.name) autoCont(el); });
 function marcaSv(k,txt,cls){ S.sv={k,txt,cls,em:Date.now()}; const e=document.getElementById("sv_"+k); if(e){ e.textContent=txt; e.className="sv "+(cls||""); } }
@@ -636,7 +648,7 @@ async function autoDados(el){
 async function autoItem(el){
   const p=pedidoAberto(); const tr=el.closest("tr"); if(!p||!tr) return;
   const f=el.dataset.f, g=k=>tr.querySelector(`[data-f="${k}"]`).value.trim();
-  const valor=x=>["quantidade","preco_unit"].includes(x)?num(g(x)):(g(x)||null);
+  const valor=x=>["quantidade","preco_unit"].includes(x)?numIn(g(x)):(g(x)||null);
   if(!tr.dataset.id){
     if(!g("produto")||tr.dataset.salvando) return; tr.dataset.salvando="1";
     const ordem=Math.max(-1,...(p.pedido_itens||[]).map(i=>i.ordem||0))+1;
@@ -651,7 +663,7 @@ async function autoItem(el){
   const val=valor(f); if((it[f]??null)===val||(typeof val==="number"&&num(it[f])===val)) return;
   marcaSv("itens",L("salvando…","saving…","保存中…"),"");
   try{ await api("pedido_itens?id=eq."+it.id,{method:"PATCH",body:{[f]:val}}); it[f]=val; sujo=false; marcaSv("itens",t("salvo"),"ok"); atualizarTotaisItens(p); agendarRender(); }
-  catch(er){ el.value=it[f]??""; marcaSv("itens","✕","err"); toast(er.message,true); }
+  catch(er){ el.value=["quantidade","preco_unit"].includes(f)?fmtIn(it[f],f==="quantidade"?"q":2):(it[f]??""); marcaSv("itens","✕","err"); toast(er.message,true); }
 }
 function atualizarTotaisItens(p){ const c=calc(p), tb=document.getElementById("tItensAuto"); if(!tb) return;
   tb.querySelectorAll("tr[data-id]").forEach(tr=>{ const it=c.itens.find(i=>String(i.id)===tr.dataset.id); if(!it) return; const rc=c.rec[it.id]||0, pd=Math.max(0,num(it.quantidade)-rc);
@@ -663,7 +675,7 @@ document.addEventListener("change",e=>{ const el=e.target; if(!el.closest) retur
 function linhaItemEdit(i,rec){
   i=i||{};
   return `<tr data-id="${i.id||""}"><td><input data-f="produto" value="${esc(i.produto)}" style="min-width:150px"></td><td><input data-f="sku" value="${esc(i.sku)}" style="min-width:90px"></td><td><input data-f="especificacao" value="${esc(i.especificacao)}" style="min-width:120px"></td>
-  <td><input data-f="quantidade" inputmode="decimal" value="${i.quantidade!=null?i.quantidade:""}" style="min-width:70px;text-align:right"></td><td><input data-f="preco_unit" inputmode="decimal" value="${i.preco_unit!=null?i.preco_unit:""}" style="min-width:80px;text-align:right"></td>
+  <td><input data-f="quantidade" inputmode="decimal" data-fmt="q" value="${fmtIn(i.quantidade,"q")}" style="min-width:70px;text-align:right"></td><td><input data-f="preco_unit" inputmode="decimal" data-fmt="2" value="${fmtIn(i.preco_unit,2)}" style="min-width:80px;text-align:right"></td>
   <td>${rec>0?`<span class="mut" title="${t("recebido")}">✓</span>`:`<button class="ghost" data-a="rmLinha">✕</button>`}</td></tr>`;
 }
 function secPagamentos(p,c){
@@ -674,7 +686,7 @@ function secPagamentos(p,c){
    ${pags.length?`<div class="tw"><table><tr><th>${t("data")}</th><th class="n">%</th><th class="n">${t("valor")}</th><th>${t("conta")}</th><th>${t("comprovante")}</th><th>${t("autor")}</th><th></th></tr>
    ${pags.map(x=>`<tr><td>${fdate(x.data)}</td><td class="n">${x.percentual!=null?r2(x.percentual)+"%":"—"}</td><td class="n b">${money(x.valor,p.moeda)}</td><td><span class="chip ${x.conta==="oficial"?"c-azul":"c-roxo"}">${t(x.conta)}</span></td><td>${x.comprovante_path?`<button class="lnk" data-a="arq" data-v="${esc(x.comprovante_path)}">📎 ${t("ver")}</button>`:"—"}</td><td class="mut">${esc(quem(x.criado_por))}</td><td><button class="ghost" data-a="delPag" data-v="${x.id}">✕</button></td></tr>`).join("")}</table></div>`:""}
    ${comp?"":`<div class="bd"><form id="fPag"><div class="frm"><div><label>${t("data")}</label><input type="date" name="data" value="${hoje()}" required></div>
-   <div><label>%</label><input name="pct" inputmode="decimal" data-total="${c.total}"></div><div><label>${t("valor")} (${p.moeda})</label><input name="valor" inputmode="decimal" required data-total="${c.total}"></div>
+   <div><label>%</label><input name="pct" inputmode="decimal" data-fmt="2" data-total="${c.total}"></div><div><label>${t("valor")} (${p.moeda})</label><input name="valor" inputmode="decimal" data-fmt="2" required data-total="${c.total}"></div>
    <div><label>${t("conta")}</label><select name="conta"><option value="oficial">${t("oficial")}</option><option value="privada">${t("privada")}</option></select></div>
    <div class="full"><label>${t("comprovante")}</label><input type="file" name="arq" accept="image/*,application/pdf"></div></div>
    <div class="right"><button>${t("novoPag")}</button></div></form></div>`}</div>`;
@@ -694,7 +706,7 @@ function secRecebimento(p,c){
   const nomeItem={}; c.itens.forEach(i=>nomeItem[i.id]=i.produto+(i.sku?" ("+i.sku+")":""));
   return `<div class="card"><div class="hd"><h3>${t("recebimento")}</h3><span class="sp"></span><span class="mut">${Math.round(c.pctRec)}%</span></div>
    ${pend.length?`<form id="fRec"><div class="tw"><table><tr><th>${t("produto")}</th><th class="n">${t("pendente")}</th><th class="n">${t("qtdChegou")}</th></tr>
-   ${pend.map(i=>{const pd=num(i.quantidade)-(c.rec[i.id]||0);return `<tr><td><b>${esc(i.produto)}</b>${i.sku?` <span class="mut">${esc(i.sku)}</span>`:""}</td><td class="n">${qty(pd)}</td><td class="n"><input data-item="${i.id}" data-pend="${pd}" inputmode="decimal" style="max-width:110px;text-align:right;margin-left:auto"></td></tr>`}).join("")}</table></div>
+   ${pend.map(i=>{const pd=num(i.quantidade)-(c.rec[i.id]||0);return `<tr><td><b>${esc(i.produto)}</b>${i.sku?` <span class="mut">${esc(i.sku)}</span>`:""}</td><td class="n">${qty(pd)}</td><td class="n"><input data-item="${i.id}" data-pend="${pd}" inputmode="decimal" data-fmt="q" style="max-width:110px;text-align:right;margin-left:auto"></td></tr>`}).join("")}</table></div>
    <div class="bd"><button type="button" class="sec" data-a="recTudo">${t("receberTudo")}</button>
    <div class="frm" style="margin-top:12px"><div><label>${t("data")}</label><input type="date" name="data" value="${hoje()}"></div><div><label>${t("obs")}</label><input name="obs"></div>
    <div class="full"><label>${t("fotos")}</label><input type="file" name="fotos" multiple accept="image/*"></div></div>
@@ -873,7 +885,7 @@ function modalNovo(){
 }
 function lerItens(tab){
   return [...tab.querySelectorAll("tr[data-id]")].map((tr,idx)=>{ const g=f=>tr.querySelector(`[data-f="${f}"]`).value.trim();
-    return {id:tr.dataset.id?Number(tr.dataset.id):null, produto:g("produto"), sku:g("sku")||null, especificacao:g("especificacao")||null, quantidade:num(g("quantidade")), preco_unit:num(g("preco_unit")), ordem:idx}; })
+    return {id:tr.dataset.id?Number(tr.dataset.id):null, produto:g("produto"), sku:g("sku")||null, especificacao:g("especificacao")||null, quantidade:numIn(g("quantidade")), preco_unit:numIn(g("preco_unit")), ordem:idx}; })
     .filter(i=>i.produto||i.id);
 }
 let xlsxPromise=null;
@@ -1088,7 +1100,7 @@ async function modalEditarProduto(id){
   const p=S.est.produtos.find(x=>x.id===id); if(!p) return;
   const box=modal(`<div class="mh2"><h3>${esc(p.sku)} · ${esc(p.especificacao||"—")}</h3><span class="sp"></span><button class="ghost" data-a="fecharModal">✕</button></div><div class="mb">
    <form id="fEstEdit" data-id="${p.id}"><div class="frm"><div><label>SKU *</label><input name="sku" value="${esc(p.sku)}" required></div><div><label>${t("espec")}</label><input name="spec" value="${esc(p.especificacao)}"></div>
-   <div style="grid-column:span 2"><label>${L("Nome","Name","名称")}</label><input name="nome" value="${esc(p.nome)}"></div><div><label>${L("Peças","Pieces","件数")}</label><input name="qtd" inputmode="decimal" value="${p.qtd}"></div></div>
+   <div style="grid-column:span 2"><label>${L("Nome","Name","名称")}</label><input name="nome" value="${esc(p.nome)}"></div><div><label>${L("Peças","Pieces","件数")}</label><input name="qtd" inputmode="decimal" data-fmt="q" value="${fmtIn(p.qtd,"q")}"></div></div>
    <div class="mut" style="margin-top:8px">${L("A quantidade editada vale até a próxima importação de planilha. Se mudar SKU ou especificação, o hub aprende a correção e sugere nas próximas planilhas (sempre pedindo confirmação).","Edited quantity lasts until the next import. SKU/spec changes are learned and suggested next time (always asking).","修改的数量在下次导入前有效。")}</div>
    <div class="right"><button type="button" class="sec" data-a="fecharModal">${t("cancelar")}</button><button>${t("salvar")}</button></div></form>
    <label style="margin-top:16px">${L("Movimentações","Movements","库存变动")}</label><div id="estMov" class="mut">${t("carregando")}</div></div>`);
@@ -1163,14 +1175,14 @@ function telaContainer(c){
    <div><label>${L("Agente de carga","Forwarder","货代")}</label>${selAgente("agente",c.agente)}</div>
    <div><label>${L("Data de carregamento","Loading date","装柜日期")}</label><input type="date" name="data_carregamento" value="${c.data_carregamento||""}"></div>
    <div><label>ETD</label><input type="date" name="etd" value="${c.etd||""}"></div><div><label>ETA</label><input type="date" name="eta" value="${c.eta||""}"></div>
-   <div><label>${L("Frete contratado (US$)","Freight (US$)","运费(美元)")}</label><input name="frete_usd" inputmode="decimal" value="${c.frete_usd??""}"></div>
-   <div><label>${L("Total caixas","Total cartons","总箱数")}</label><input name="total_caixas" inputmode="decimal" value="${c.total_caixas??""}" placeholder="${fnum(tot.cx,0)}"></div>
-   <div><label>Total CBM</label><input name="total_cbm" inputmode="decimal" value="${c.total_cbm??""}" placeholder="${fnum(tot.cbm,3)}"></div>
-   <div><label>Total G.W. (kg)</label><input name="total_gw" inputmode="decimal" value="${c.total_gw??""}" placeholder="${fgw(tot.gw)}"></div>
-   <div><label>${L("Valor total (¥)","Total value (¥)","总金额(¥)")}</label><input name="valor_rmb" inputmode="decimal" value="${c.valor_rmb??""}" placeholder="${fnum(tot.v,2)}"></div></div>
+   <div><label>${L("Frete contratado (US$)","Freight (US$)","运费(美元)")}</label><input name="frete_usd" inputmode="decimal" data-fmt="2" value="${fmtIn(c.frete_usd,2)}"></div>
+   <div><label>${L("Total caixas","Total cartons","总箱数")}</label><input name="total_caixas" inputmode="decimal" data-fmt="q" value="${fmtIn(c.total_caixas,"q")}" placeholder="${fnum(tot.cx,0)}"></div>
+   <div><label>Total CBM</label><input name="total_cbm" inputmode="decimal" data-fmt="3" value="${fmtIn(c.total_cbm,3)}" placeholder="${fnum(tot.cbm,3)}"></div>
+   <div><label>Total G.W. (kg)</label><input name="total_gw" inputmode="decimal" data-fmt="2" value="${fmtIn(c.total_gw,2)}" placeholder="${fgw(tot.gw)}"></div>
+   <div><label>${L("Valor total (¥)","Total value (¥)","总金额(¥)")}</label><input name="valor_rmb" inputmode="decimal" data-fmt="2" value="${fmtIn(c.valor_rmb,2)}" placeholder="${fnum(tot.v,2)}"></div></div>
    <div class="mut" style="margin-top:8px">${L("Somando os itens","Items sum","明细合计")}: ${fnum(tot.cx,0)} ${L("caixas","ctns","箱")} · ${fnum(tot.cbm,3)} CBM · ${fgw(tot.gw)} kg · ${rmb(tot.v)}</div></form></div></div>
   <div class="card"><div class="hd"><h3>${L("Gastos do contêiner (¥)","Container costs (¥)","货柜费用(¥)")}</h3><span class="mut">${L("vão automaticamente para o Financeiro, com a data de carregamento","go to Finance automatically, dated on loading date","自动计入财务，日期为装柜日期")}</span><span class="sp"></span>${svTag("gastos")}<span class="mut" style="font-size:12px;margin-left:8px">${L("salva automaticamente","saves automatically","自动保存")}</span></div><div class="bd"><form id="fGastos" data-auto="1">
-   <div class="frm" style="grid-template-columns:repeat(4,1fr)">${GASTOS.map(g=>`<div class="file" style="flex-direction:column;align-items:stretch;gap:6px"><b>${g[1]}</b><span class="mut">${g[2]==="oficial"?t("oficial"):t("privada")} · ${g[3]}</span><input name="${g[0]}" inputmode="decimal" value="${c[g[0]]??""}" placeholder="¥ 0,00"></div>`).join("")}</div>
+   <div class="frm" style="grid-template-columns:repeat(4,1fr)">${GASTOS.map(g=>`<div class="file" style="flex-direction:column;align-items:stretch;gap:6px"><b>${g[1]}</b><span class="mut">${g[2]==="oficial"?t("oficial"):t("privada")} · ${g[3]}</span><input name="${g[0]}" inputmode="decimal" data-fmt="2" value="${fmtIn(c[g[0]],2)}" placeholder="¥ ${fmtIn(0,2)}"></div>`).join("")}</div>
 </form></div></div>
   <div class="card"><div class="hd"><h3>${t("itens")}</h3><span class="mut">(${itens.length})</span></div><div class="tw"><table><tr><th>SKU</th><th>${t("espec")}</th><th>${L("Nome","Name","名称")}</th><th class="n">${L("Pçs/cx","Pcs/ctn","每箱")}</th><th class="n">${L("Caixas","Ctns","箱数")}</th><th class="n">${L("Peças","Pcs","件数")}</th><th class="n">${t("preco")}</th><th class="n">${t("total")}</th><th class="n">CBM</th><th class="n">G.W.</th><th>${t("estoque")}</th><th></th></tr>
    ${itens.map(i=>`<tr><td class="b">${esc(i.sku)}</td><td>${esc(i.especificacao||"—")}</td><td>${esc(lang==="zh"&&i.nome_cn?i.nome_cn:i.nome)}</td><td class="n">${fnum(i.qtd_caixa)}</td><td class="n">${fnum(i.caixas)}</td><td class="n b">${qty(i.qtd)}</td><td class="n">${i.preco!=null?rmb(i.preco):"—"}</td><td class="n">${i.valor!=null?rmb(i.valor):"—"}</td><td class="n">${fnum(i.cbm,3)}</td><td class="n">${fgw(i.gw)}</td>
@@ -1302,7 +1314,7 @@ function modalRec(conta){
       <div><label>${L("Categoria","Category","类别")} *</label><select name="categoria">${cats.map(c=>`<option ${e&&e.categoria===c.nome?"selected":""}>${esc(c.nome)}</option>`).join("")}${e&&!cats.some(c=>c.nome===e.categoria)?`<option selected>${esc(e.categoria)}</option>`:""}</select></div>
       <div><label>${t("empresa")}</label><select name="empresa"><option value="GERAL">${L("Geral","General","通用")}</option>${["BAZZI","LOGBOX"].map(x=>`<option ${e&&e.empresa===x?"selected":""}>${x}</option>`).join("")}</select></div>
       <div><label>${L("Moeda","Currency","币种")} *</label><select name="moeda">${Object.keys(MOEDAS).map(m=>`<option value="${m}" ${(e?e.moeda:"RMB")===m?"selected":""}>${L(...MOEDAS[m])}</option>`).join("")}</select></div>
-      <div><label>${L("Valor padrão","Default amount","默认金额")} *</label><input name="valor" inputmode="decimal" value="${e?e.valor:""}" required></div>
+      <div><label>${L("Valor padrão","Default amount","默认金额")} *</label><input name="valor" inputmode="decimal" data-fmt="2" value="${fmtIn(e?e.valor:"",2)}" required></div>
       <div><label>${L("Dia do mês","Day of month","每月日期")} *</label><input name="dia" type="number" min="1" max="31" value="${e?e.dia:"5"}" required></div>
       <div><label>${L("Início","Start","开始")} *</label><input type="date" name="inicio" value="${e?e.inicio:hoje().slice(0,8)+"01"}" required></div>
       <div><label>${L("Fim (opcional)","End (optional)","结束(可选)")}</label><input type="date" name="fim" value="${e&&e.fim?e.fim:""}"></div></div>
@@ -1366,7 +1378,7 @@ function modalLanc(conta,l){
      <div><label>${L("Categoria","Category","类别")} *</label><select name="cat" data-x="lCat">${cats.map(c=>`<option ${c.nome===cat?"selected":""}>${esc(c.nome)}</option>`).join("")}${l&&!cats.some(c=>c.nome===l.categoria)?`<option selected>${esc(l.categoria)}</option>`:""}</select></div>
      <div><label>${t("data")} *</label><input type="date" name="data" value="${keep("data")||hoje()}" required></div>
      <div><label>${L("Moeda","Currency","币种")} *</label><select name="moeda" data-x="lMoeda" ${cv?"disabled":""}>${Object.keys(MOEDAS).map(m=>`<option value="${m}" ${m===moeda?"selected":""}>${L(...MOEDAS[m])}</option>`).join("")}</select></div>
-     <div><label>${t("valor")} (${moeda==="BRL"?"R$":moeda==="USD"?"US$":"¥"}) *</label><input name="valor" inputmode="decimal" value="${keep("valor")}" required></div>
+     <div><label>${t("valor")} (${moeda==="BRL"?"R$":moeda==="USD"?"US$":"¥"}) *</label><input name="valor" inputmode="decimal" data-fmt="2" value="${fmtIn(keep("valor"),2)}" required></div>
      ${dica?`<div class="full mut" style="margin-top:-4px">💡 ${dica}</div>`:""}
      <div><label>${t("empresa")} ${obrigEmp?"*":""}</label><select name="empresa">${obrigEmp?"":`<option value="GERAL">${L("Geral","General","通用")}</option>`}${["BAZZI","LOGBOX"].map(e=>`<option ${keep("empresa")===e?"selected":""}>${e}</option>`).join("")}</select></div>
      <div class="full"><label>${t("descricao")}</label><input name="descricao" value="${esc(keep("descricao"))}"></div>
@@ -1378,7 +1390,7 @@ function modalLanc(conta,l){
 }
 async function salvarLanc(f){
   const conta=f._conta, l=f._l, cat=f.cat.value, cv=cat==="Câmbios oficiais";
-  const valor=num(f.valor.value); if(valor<=0) throw new Error(t("valor")+"?");
+  const valor=numIn(f.valor.value); if(valor<=0) throw new Error(t("valor")+"?");
   const moeda=cv?"USD":(f.moeda.value||"RMB");
   const body={data:f.data.value, tipo:f.querySelector(".seg .on").dataset.v, conta, moeda, valor, empresa:f.empresa.value||"GERAL", categoria:cat, descricao:f.descricao.value.trim()||null, fabrica:f.fabrica?f.fabrica.value.trim()||null:null};
   if(l&&!(moeda==="USD"&&conta==="oficial")&&l.convertido_rmb!=null){ body.convertido_rmb=null; body.convertido_em=null; body.convertido_por=null; }
@@ -1389,7 +1401,7 @@ async function salvarLanc(f){
 function modalConv(l){
   modal(`<div class="mh2"><h3>${L("Conversão para RMB","Conversion to RMB","换算人民币")}</h3><span class="sp"></span><button class="ghost" data-a="fecharModal">✕</button></div><div class="mb"><form id="fConv" data-id="${l.id}">
    <div class="mut" style="margin-bottom:10px">${esc(l.empresa)} · ${fdate(l.data)} · <b>${usd(l.valor)}</b></div>
-   <div class="frm"><div><label>${l.tipo==="entrada"?L("Valor recebido em RMB","Amount received in RMB","收到人民币金额"):L("Valor pago em RMB","Amount paid in RMB","支付人民币金额")} *</label><input name="rmb" inputmode="decimal" value="${l.convertido_rmb??""}" required data-usd="${l.valor}"></div>
+   <div class="frm"><div><label>${l.tipo==="entrada"?L("Valor recebido em RMB","Amount received in RMB","收到人民币金额"):L("Valor pago em RMB","Amount paid in RMB","支付人民币金额")} *</label><input name="rmb" inputmode="decimal" data-fmt="2" value="${fmtIn(l.convertido_rmb,2)}" required data-usd="${l.valor}"></div>
    <div><label>${L("Data da conversão","Conversion date","换汇日期")} *</label><input type="date" name="data" value="${l.convertido_em||hoje()}" required></div>
    <div><label>${L("Taxa (calculada)","Rate (calculated)","汇率(自动)")}</label><input name="taxa" disabled value="${l.convertido_rmb?fnum(num(l.convertido_rmb)/num(l.valor),4):""}"></div></div>
    <div class="right"><button type="button" class="sec" data-a="fecharModal">${t("cancelar")}</button><button>${t("salvar")}</button></div></form></div>`);
@@ -1454,7 +1466,7 @@ document.addEventListener("click",async e=>{
       <div class="frm"><div><label>SKU *</label><input name="sku" value="${esc(it.sku)}" required></div><div><label>${t("espec")}</label><input name="esp" value="${esc(it.especificacao||"")}"></div>
       <div class="full"><label>${L("Nome","Name","名称")}</label><input name="nome" value="${esc(it.nome||"")}"></div>
       <div class="full mut" style="margin-top:-4px">${L("Trocar SKU, especificação ou nome só corrige o texto do contêiner (não mexe no estoque). O hub guarda a correção e sugere nas próximas packing lists.","Changing SKU/spec/name only fixes the container text (stock is not changed). The hub remembers the fix and suggests it in future packing lists.","修改SKU/规格/名称只更正货柜文字（不影响库存），系统会记住并在以后的装箱单中建议。")}</div>
-      <div><label>${L("Peças","Pieces","件数")}</label><input name="q" inputmode="decimal" value="${it.qtd}" required></div><div class="full" id="iqPerg" style="display:none"><label style="display:flex;gap:8px;align-items:center;color:var(--tx)"><input type="checkbox" name="aj" checked style="width:auto"> ${L("Ajustar o estoque pela diferença","Adjust stock by the difference","按差额调整库存")}</label><input name="obs" placeholder="${L("Observação (se faltar estoque)","Note (if stock is short)","说明(库存不足时)")}" style="margin-top:6px"></div></div>
+      <div><label>${L("Peças","Pieces","件数")}</label><input name="q" inputmode="decimal" data-fmt="q" value="${fmtIn(it.qtd,"q")}" required></div><div class="full" id="iqPerg" style="display:none"><label style="display:flex;gap:8px;align-items:center;color:var(--tx)"><input type="checkbox" name="aj" checked style="width:auto"> ${L("Ajustar o estoque pela diferença","Adjust stock by the difference","按差额调整库存")}</label><input name="obs" placeholder="${L("Observação (se faltar estoque)","Note (if stock is short)","说明(库存不足时)")}" style="margin-top:6px"></div></div>
       <div class="right"><button type="button" class="sec" data-a="fecharModal">${t("cancelar")}</button><button>${t("salvar")}</button></div></form></div>`); }
   else if(x==="finNovo") modalLanc(S.conta);
   else if(x==="finEdit") modalLanc(S.conta,S.fin.rows.find(r=>r.id===Number(v)));
@@ -1498,8 +1510,8 @@ document.addEventListener("input",e=>{
     if(id==="estBusca") S.estBusca=el.value; else if(id==="contBusca") S.cf.busca=el.value; else S.ff.busca=el.value;
     render(); const n=id?document.getElementById(id):document.querySelector('[data-x="ff"][data-k="busca"]'); if(n){ n.focus(); n.setSelectionRange(pos,pos); } }
   else if(el.dataset.x==="ccObs"){ const ctx=el.closest(".modal")._ctx; ctx.itens[Number(el.dataset.i)].obs=el.value; const pos=el.selectionStart; const k=el.dataset.i; renderConfCont(ctx); const n=ctx.box.querySelector(`[data-x="ccObs"][data-i="${k}"]`); if(n){ n.focus(); n.setSelectionRange(pos,pos);} }
-  else if(el.form&&el.form.id==="fConv"&&el.name==="rmb"){ el.form.taxa.value=num(el.value)?fnum(num(el.value)/num(el.dataset.usd),4):""; }
-  else if(el.form&&el.form.id==="fItemQtd"&&el.name==="q"){ const f=el.form; f.querySelector("#iqPerg").style.display=(f.dataset.vinc==="1"&&num(el.value)!==num(f.dataset.old))?"block":"none"; }
+  else if(el.form&&el.form.id==="fConv"&&el.name==="rmb"){ el.form.taxa.value=numIn(el.value)?fnum(numIn(el.value)/num(el.dataset.usd),4):""; }
+  else if(el.form&&el.form.id==="fItemQtd"&&el.name==="q"){ const f=el.form; f.querySelector("#iqPerg").style.display=(f.dataset.vinc==="1"&&numIn(el.value)!==num(f.dataset.old))?"block":"none"; }
 });
 document.addEventListener("submit",async e=>{
   const f=e.target; const btn=f.querySelector("button:not([type=button])");
@@ -1507,12 +1519,12 @@ document.addEventListener("submit",async e=>{
   if(!ids.includes(f.id)&&!f.classList.contains("fAg")&&!f.classList.contains("fCat")&&!f.classList.contains("fCatNovo")) return;
   e.preventDefault(); e.stopImmediatePropagation();
   await ocupado(btn,async()=>{ try{
-    if(f.id==="fEstEdit"){ await rpc("editar_produto_estoque",{p_id:Number(f.dataset.id),p_sku:f.sku.value,p_spec:f.spec.value,p_nome:f.nome.value,p_qtd:num(f.qtd.value)}); f.closest(".modal").remove(); await carregarEstoque(); toast(t("salvo")); }
+    if(f.id==="fEstEdit"){ await rpc("editar_produto_estoque",{p_id:Number(f.dataset.id),p_sku:f.sku.value,p_spec:f.spec.value,p_nome:f.nome.value,p_qtd:numIn(f.qtd.value)}); f.closest(".modal").remove(); await carregarEstoque(); toast(t("salvo")); }
     else if(f.id==="fCont"){ const b={}; ["referencia","so_booking","bl","numero","lacre","data_carregamento","etd","eta"].forEach(k=>b[k]=f[k].value.trim()||null); b.agente=f.agente.value&&f.agente.value!=="__novo"?f.agente.value:null;
-      ["frete_usd","total_caixas","total_cbm","total_gw","valor_rmb"].forEach(k=>b[k]=f[k].value.trim()===""?null:num(f[k].value));
+      ["frete_usd","total_caixas","total_cbm","total_gw","valor_rmb"].forEach(k=>b[k]=f[k].value.trim()===""?null:numIn(f[k].value));
       if(!b.referencia) throw new Error(L("Informe a referência","Enter the reference","请填写编号"));
       await api("containers?id=eq."+S.contAberto,{method:"PATCH",body:b}); await recarregarCont(S.contAberto); render(); toast(t("salvo")); }
-    else if(f.id==="fGastos"){ const b={}; GASTOS.forEach(g=>b[g[0]]=f[g[0]].value.trim()===""?null:num(f[g[0]].value)); await api("containers?id=eq."+S.contAberto,{method:"PATCH",body:b}); await recarregarCont(S.contAberto); S.fin=null; render(); toast(t("salvo")); }
+    else if(f.id==="fGastos"){ const b={}; GASTOS.forEach(g=>b[g[0]]=f[g[0]].value.trim()===""?null:numIn(f[g[0]].value)); await api("containers?id=eq."+S.contAberto,{method:"PATCH",body:b}); await recarregarCont(S.contAberto); S.fin=null; render(); toast(t("salvo")); }
     else if(f.id==="fOcor"){ await api("containers?id=eq."+S.contAberto,{method:"PATCH",body:{ocorrencias:f.ocorrencias.value.trim()||null}}); await recarregarCont(S.contAberto); render(); toast(t("salvo")); }
     else if(f.id==="fItemQtd"){ const c=S.conts.lista.find(y=>y.id===S.contAberto), it=c.container_itens.find(y=>y.id===Number(f.dataset.id));
       const sku=normSku(f.sku.value), esp=f.esp.value.trim()||null, nome=f.nome.value.trim()||null; if(!sku) throw new Error("SKU?");
@@ -1520,15 +1532,15 @@ document.addEventListener("submit",async e=>{
         await api("container_itens?id=eq."+it.id,{method:"PATCH",body:{sku,especificacao:esp,nome}});
         const ch0=chaveDe(it.sku,it.especificacao), ch1=chaveDe(sku,esp);
         if(ch0!==ch1) await api("sku_correcoes?on_conflict=empresa,chave_origem",{method:"POST",body:{empresa:c.empresa,chave_origem:ch0,sku,especificacao:esp,nome},prefer:"resolution=merge-duplicates"}); }
-      if(num(f.q.value)!==num(f.dataset.old)){ const aj=f.dataset.vinc==="1"&&f.aj.checked; await rpc("ajustar_item_container",{p_item:Number(f.dataset.id),p_qtd:num(f.q.value),p_ajustar:aj,p_obs:f.obs.value||null}); }
+      if(numIn(f.q.value)!==num(f.dataset.old)){ const aj=f.dataset.vinc==="1"&&f.aj.checked; await rpc("ajustar_item_container",{p_item:Number(f.dataset.id),p_qtd:numIn(f.q.value),p_ajustar:aj,p_obs:f.obs.value||null}); }
       f.closest(".modal").remove(); await recarregarCont(S.contAberto); S.est=null; render(); toast(t("salvo")); }
     else if(f.id==="fLanc") await salvarLanc(f);
-    else if(f.id==="fRecor"){ const valor=num(f.valor.value), dia=Math.round(num(f.dia.value)); if(valor<=0) throw new Error(t("valor")+"?"); if(dia<1||dia>31) throw new Error(L("Dia do mês","Day","日")+"?");
+    else if(f.id==="fRecor"){ const valor=numIn(f.valor.value), dia=Math.round(numIn(f.dia.value)); if(valor<=0) throw new Error(t("valor")+"?"); if(dia<1||dia>31) throw new Error(L("Dia do mês","Day","日")+"?");
       if(f.fim.value&&f.fim.value<f.inicio.value) throw new Error(L("Fim antes do início","End before start","结束早于开始"));
       const body={conta:f.dataset.conta,categoria:f.categoria.value,descricao:f.descricao.value.trim(),empresa:f.empresa.value||"GERAL",moeda:f.moeda.value||"RMB",valor,dia,inicio:f.inicio.value,fim:f.fim.value||null};
       if(f.dataset.id) await api("fin_recorrencias?id=eq."+f.dataset.id,{method:"PATCH",body}); else await api("fin_recorrencias",{method:"POST",body});
       await carregarRecs(); const md=f.closest(".modal"); md._r(); recGeradoEm=0; await carregarFin(); toast(t("salvo")); }
-    else if(f.id==="fConv"){ await rpc("converter_cambio",{p_id:Number(f.dataset.id),p_rmb:num(f.rmb.value),p_data:f.data.value}); f.closest(".modal").remove(); await carregarFin(); toast(t("salvo")); }
+    else if(f.id==="fConv"){ await rpc("converter_cambio",{p_id:Number(f.dataset.id),p_rmb:numIn(f.rmb.value),p_data:f.data.value}); f.closest(".modal").remove(); await carregarFin(); toast(t("salvo")); }
     else if(f.classList.contains("fAg")){ await api("agentes?id=eq."+f.dataset.id,{method:"PATCH",body:{nome:f.n.value.trim()}}); S.agentes=await api("agentes?select=*&order=nome"); f.closest(".modal")._r(); toast(t("salvo")); }
     else if(f.id==="fAgNovo"){ await api("agentes",{method:"POST",body:{nome:f.n.value.trim()}}); S.agentes=await api("agentes?select=*&order=nome"); f.closest(".modal")._r(); }
     else if(f.classList.contains("fCat")){ await api("fin_categorias?id=eq."+f.dataset.id,{method:"PATCH",body:{nome:f.n.value.trim()}}); S.cats=await api("fin_categorias?select=*&order=conta,tipo,ordem,nome"); f.closest(".modal")._r(); toast(t("salvo")); }
@@ -1544,14 +1556,14 @@ function secEstornos(p){
    ${l.length?`<div class="tw"><table><tr><th>${t("data")}</th><th class="n">${t("valor")}</th><th>${L("Explicação","Explanation","说明")}</th><th>${t("comprovante")}</th><th>${t("autor")}</th><th></th></tr>
    ${l.map(x=>`<tr><td class="nw">${fdate(x.data)}</td><td class="n b">${rmb(x.valor)}</td><td>${esc(x.explicacao)}</td><td>${x.comprovante_path?`<button class="lnk" data-a="arq" data-v="${esc(x.comprovante_path)}">📎 ${t("ver")}</button>`:"—"}</td><td class="mut">${esc(quem(x.criado_por))}</td><td><button class="ghost" data-x="delEstorno" data-v="${x.id}">✕</button></td></tr>`).join("")}</table></div>`:""}
    <div class="bd"><form id="fEstorno"><div class="frm" style="grid-template-columns:170px 170px 1fr"><div><label>${t("data")}</label><input type="date" name="data" value="${hoje()}" required></div>
-   <div><label>${t("valor")} (RMB) *</label><input name="valor" inputmode="decimal" required></div><div><label>${L("Explicação","Explanation","说明")} *</label><input name="exp" required></div>
+   <div><label>${t("valor")} (RMB) *</label><input name="valor" inputmode="decimal" data-fmt="2" required></div><div><label>${L("Explicação","Explanation","说明")} *</label><input name="exp" required></div>
    <div class="full"><label>${t("comprovante")} (${L("opcional","optional","可选")})</label><input type="file" name="arq" accept="image/*,application/pdf"></div></div>
    <div class="right"><button>${L("Registrar estorno","Register refund","登记退款")}</button></div></form></div></div>`;
 }
 document.addEventListener("submit",async e=>{
   const f=e.target; if(f.id!=="fEstorno") return; e.preventDefault(); e.stopImmediatePropagation();
   const btn=f.querySelector("button:not([type=button])");
-  await ocupado(btn,async()=>{ const valor=num(f.valor.value), exp=f.exp.value.trim(); if(valor<=0) throw new Error(t("valor")+"?"); if(!exp) throw new Error(L("Explicação obrigatória","Explanation required","说明必填"));
+  await ocupado(btn,async()=>{ const valor=numIn(f.valor.value), exp=f.exp.value.trim(); if(valor<=0) throw new Error(t("valor")+"?"); if(!exp) throw new Error(L("Explicação obrigatória","Explanation required","说明必填"));
     let path=null; if(f.arq.files[0]) path=(await upload(f.arq.files[0],"estornos/"+S.aberto)).path;
     await api("pedido_estornos",{method:"POST",body:{pedido_id:S.aberto,data:f.data.value,valor,explicacao:exp,comprovante_path:path}}); S.fin=null; await recarregarPedido(S.aberto); render(); toast(t("salvo")); });
 },true);
@@ -1756,8 +1768,8 @@ document.addEventListener("input",e=>{
   if(e.target.id==="busca"){ S.busca=e.target.value; const pos=e.target.selectionStart; render(); const b=$("#busca"); b.focus(); b.setSelectionRange(pos,pos); return; }
   if(e.target.classList.contains("mencao")){ MB.sel=0; mencaoInput(e.target); }
   if(e.target.closest("#fPag")){ const f=e.target.form, tot=num(e.target.dataset.total);
-    if(e.target.name==="pct" && tot>0) f.valor.value = e.target.value? r2(tot*num(e.target.value)/100):"";
-    if(e.target.name==="valor" && tot>0) f.pct.value = e.target.value? r2(num(e.target.value)/tot*100):""; }
+    if(e.target.name==="pct" && tot>0) f.valor.value = e.target.value? fmtIn(r2(tot*numIn(e.target.value)/100),2):"";
+    if(e.target.name==="valor" && tot>0) f.pct.value = e.target.value? fmtIn(r2(numIn(e.target.value)/tot*100),2):""; }
 });
 
 document.addEventListener("click",async e=>{
@@ -1827,16 +1839,16 @@ document.addEventListener("submit",async e=>{
       const body={nome_pedido:nome,fabrica:f.fabrica.value.trim()||null,moeda:"RMB",data_pedido:f.data_pedido.value||null,data_confirmacao:f.data_confirmacao.value||null,data_arte:f.data_arte.value||null,observacoes:f.observacoes.value.trim()||null};
       await api("pedidos?id=eq."+S.aberto,{method:"PATCH",body}); await recarregarPedido(S.aberto); render(); toast(t("salvo")); }); }
   else if(f.id==="fPag"){ await ocupado(btn,async()=>{
-      const valor=num(f.valor.value); if(valor<=0) throw new Error(t("valor")+"?");
+      const valor=numIn(f.valor.value); if(valor<=0) throw new Error(t("valor")+"?");
       let path=null; if(f.arq.files[0]) path=(await upload(f.arq.files[0],"comprovantes/"+S.aberto)).path;
-      await api("pedido_pagamentos",{method:"POST",body:{pedido_id:S.aberto,data:f.data.value,percentual:f.pct.value?num(f.pct.value):null,valor,conta:f.conta.value,comprovante_path:path}});
+      await api("pedido_pagamentos",{method:"POST",body:{pedido_id:S.aberto,data:f.data.value,percentual:f.pct.value?numIn(f.pct.value):null,valor,conta:f.conta.value,comprovante_path:path}});
       S.fin=null; await recarregarPedido(S.aberto); render(); toast(t("salvo")); }); }
   else if(f.id==="fPrev"){ await ocupado(btn,async()=>{
       const p=pedidoAberto(), nova=f.data.value, just=f.just.value.trim();
       if(p.previsao_entrega && nova>p.previsao_entrega && !just){ f.just.focus(); throw new Error(t("justObrig")); }
       await rpc("alterar_previsao",{p_pedido:S.aberto,p_data:nova,p_justificativa:just||null}); await recarregarPedido(S.aberto); render(); toast(t("salvo")); }); }
   else if(f.id==="fRec"){ await ocupado(btn,async()=>{
-      const itens=[...f.querySelectorAll("input[data-item]")].map(i=>({item_id:Number(i.dataset.item),quantidade:num(i.value)})).filter(i=>i.quantidade>0);
+      const itens=[...f.querySelectorAll("input[data-item]")].map(i=>({item_id:Number(i.dataset.item),quantidade:numIn(i.value)})).filter(i=>i.quantidade>0);
       if(!itens.length) throw new Error(t("semItens"));
       const rid=await rpc("registrar_recebimento",{p_pedido:S.aberto,p_data:f.data.value||null,p_obs:f.obs.value||null,p_itens:itens});
       const falhas=[];
