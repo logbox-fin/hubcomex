@@ -1285,41 +1285,47 @@ const PAGO_POR={brasil:["Brasil","Brazil","巴西"],everton:["Everton (reembolsa
 const selPagoPor=v=>`<select name="pago_por"><option value="">—</option>${Object.keys(PAGO_POR).map(k=>`<option value="${k}" ${v===k?"selected":""}>${L(...PAGO_POR[k])}</option>`).join("")}</select>`;
 const tagPagoPor=r=>r.pago_por==="everton"?`<span class="chip c-azul">👤 ${L("Everton (reembolsar)","Everton (reimburse)","Everton（报销）")}</span>`:"";
 function acertoCalc(tipo){
-  const rows=(S.fin.rows||[]).filter(r=>r.conta==="privada"&&r.tipo==="saida"&&(tipo==="reembolso_everton"?r.pago_por==="everton":(r.pago_por==="brasil"&&(r.recorrencia_id||r.recorrencia_mes))))
+  // um controle só: tudo que o Brasil precisa reembolsar ao Everton (despesas pagas por ele + recorrentes pagas pelo Brasil)
+  const ehRec=r=>!!(r.recorrencia_id||r.recorrencia_mes);
+  const rows=(S.fin.rows||[]).filter(r=>r.conta==="privada"&&r.tipo==="saida"&&(r.pago_por==="everton"||(r.pago_por==="brasil"&&ehRec(r))))
     .sort((a,b)=>a.data<b.data?-1:a.data>b.data?1:a.id-b.id);
-  const acs=(S.fin.acertos||[]).filter(a=>a.tipo===tipo).sort((a,b)=>a.data<b.data?-1:a.data>b.data?1:a.id-b.id);
-  const ms=[...new Set(rows.map(r=>r.moeda||"RMB").concat(acs.map(a=>a.moeda)))];
+  const acs=(S.fin.acertos||[]).slice().sort((a,b)=>a.data<b.data?-1:a.data>b.data?1:a.id-b.id);
+  const ordem=["RMB","BRL","USD"];
+  const ms=[...new Set(rows.map(r=>r.moeda||"RMB").concat(acs.map(a=>a.moeda)))].sort((a,b)=>ordem.indexOf(a)-ordem.indexOf(b));
   const res={}, sobra={};
   ms.forEach(m=>{ const dev=rows.filter(r=>(r.moeda||"RMB")===m).reduce((s,r)=>s+num(r.valor),0), pg=acs.filter(a=>a.moeda===m).reduce((s,a)=>s+num(a.valor),0); res[m]={dev,pg,saldo:dev-pg}; sobra[m]=pg; });
   const itens=rows.map(r=>{ const m=r.moeda||"RMB", v=num(r.valor), cob=Math.min(v,Math.max(0,sobra[m])); sobra[m]-=cob; const ab=v-cob;
-    return {r,m,v,cob,ab,st:ab<=0.005?"coberto":cob>0.005?"parcial":"aberto",venc:ab>0.005&&r.data<hoje()}; });
+    return {r,m,v,cob,ab,st:ab<=0.005?"coberto":cob>0.005?"parcial":"aberto",venc:ab>0.005&&ehRec(r)&&r.data<hoje()}; });
   return {res,itens,acs,ms};
 }
+const nomeMoeda=m=>m==="BRL"?L("R$ Reais","R$ BRL","R$ 雷亚尔"):m==="USD"?L("US$ Dólar","US$ USD","US$ 美元"):L("¥ RMB","¥ RMB","¥ 人民币");
 function cardAcerto(tipo){
-  const A=acertoCalc(tipo), ev=tipo==="reembolso_everton";
-  const tit=ev?"👤 "+L("A reembolsar ao Everton","To reimburse Everton","应报销给 Everton"):"🇧🇷 "+L("A pagar pelo Brasil (recorrentes)","To be paid by Brazil (recurring)","巴西待付（定期）");
-  const abertos=A.ms.filter(m=>A.res[m].saldo>0.005), txt=abertos.map(m=>money(A.res[m].saldo,m)).join(" · ");
+  const A=acertoCalc(tipo);
   const nAb=A.itens.filter(i=>i.st!=="coberto").length, nV=A.itens.filter(i=>i.venc).length;
-  return `<div class="card"><div class="hd"><h3>${tit}</h3><span class="chip ${nAb?(nV&&!ev?"c-red":"c-amarelo"):"c-verde"}">${nAb} ${L("em aberto","open","未结")}</span><span class="sp"></span><b class="${abertos.length?"bad":"ok"}">${txt||L("Nada em aberto","Nothing open","无未结")}</b></div>
-   <div class="bd" style="display:flex;gap:14px;flex-wrap:wrap;align-items:center">
-    ${A.ms.length?A.ms.map(m=>`<span class="mut">${m==="BRL"?"R$":m==="USD"?"US$":"¥"}: ${L("devido","owed","应付")} <b>${money(A.res[m].dev,m)}</b> · ${ev?L("reembolsado","reimbursed","已报销"):L("pago","paid","已付")} <b>${money(A.res[m].pg,m)}</b></span>`).join(""):`<span class="mut">${ev?L("Nenhuma despesa paga pelo Everton","No expenses paid by Everton","无 Everton 支付的费用"):L("Nenhuma recorrente paga pelo Brasil","No recurring paid by Brazil","无巴西支付的定期费用")}</span>`}
-    ${nV&&!ev?`<span class="chip c-red">⚠ ${nV} ${L("vencido(s)","overdue","已逾期")}</span>`:""}
-    <span class="sp"></span><button class="sec" data-x="acDet" data-t="${tipo}">${L("Ver detalhes","Details","详情")}</button><button data-x="acNovo" data-t="${tipo}">${ev?L("Registrar reembolso","Register reimbursement","登记报销"):L("Registrar pagamento do Brasil","Register Brazil payment","登记巴西付款")}</button></div></div>`;
+  return `<div class="card"><div class="hd"><h3>👤 ${L("A reembolsar ao Everton","To reimburse Everton","应报销给 Everton")}</h3><span class="chip ${nAb?(nV?"c-red":"c-amarelo"):"c-verde"}">${nAb} ${L("em aberto","open","未结")}</span>${nV?`<span class="chip c-red">⚠ ${nV} ${L("vencido(s)","overdue","已逾期")}</span>`:""}
+    <span class="sp"></span><button class="sec" data-x="acDet" data-t="${tipo}">${L("Ver detalhes","Details","详情")}</button><button data-x="acNovo" data-t="${tipo}" style="margin-left:8px">${L("Registrar reembolso","Register reimbursement","登记报销")}</button></div>
+   ${A.ms.length?`<div class="tw"><table><tr><th>${L("Moeda","Currency","币种")}</th><th class="n">${L("Devido","Owed","应付")}</th><th class="n">${L("Reembolsado","Reimbursed","已报销")}</th><th class="n">${L("Em aberto","Open","未结")}</th></tr>
+    ${A.ms.map(m=>`<tr><td class="b">${nomeMoeda(m)}</td><td class="n">${money(A.res[m].dev,m)}</td><td class="n">${money(A.res[m].pg,m)}</td><td class="n b ${A.res[m].saldo>0.005?"bad":"ok"}">${money(Math.max(0,A.res[m].saldo),m)}${A.res[m].saldo<-0.005?` <span class="mut">(${L("crédito","credit","余额")} ${money(-A.res[m].saldo,m)})</span>`:""}</td></tr>`).join("")}</table></div>`
+    :`<div class="bd mut">${L("Nada a reembolsar","Nothing to reimburse","无待报销")}</div>`}
+   <div class="mut" style="padding:8px 16px 12px">${L("Soma as despesas pagas pelo Everton e as recorrentes pagas pelo Brasil. Cada reembolso abate só da sua moeda, dos lançamentos mais antigos para os mais novos.","Adds expenses paid by Everton and recurring ones paid by Brazil. Each reimbursement only covers its own currency, oldest first.","汇总 Everton 支付的费用及巴西支付的定期费用。每笔报销只抵扣同币种，先抵最早的。")}</div></div>`;
 }
 function modalAcertoDet(tipo){
-  const A=acertoCalc(tipo), ev=tipo==="reembolso_everton";
+  const A=acertoCalc(tipo);
   const stc={coberto:["c-verde",L("coberto","covered","已结")],parcial:["c-amarelo",L("parcial","partial","部分")],aberto:["c-amarelo",L("em aberto","open","未结")]};
-  modal(`<div class="mh2"><h3>${ev?L("A reembolsar ao Everton","To reimburse Everton","应报销给 Everton"):L("A pagar pelo Brasil (recorrentes)","To be paid by Brazil (recurring)","巴西待付（定期）")}</h3><span class="sp"></span><button class="ghost" data-a="fecharModal">✕</button></div><div class="mb">
-   <div class="mut" style="margin-bottom:8px">${L("Os valores pagos abatem dos lançamentos mais antigos primeiro.","Payments cover the oldest entries first.","付款先抵扣最早的记录。")}</div>
-   <div class="tw"><table><tr><th>${ev?t("data"):L("Vencimento","Due date","到期日")}</th><th>${L("Categoria","Category","类别")}</th><th>${t("descricao")}</th><th class="n">${t("valor")}</th><th class="n">${L("Em aberto","Open","未结")}</th><th>${t("status")}</th></tr>
-   ${A.itens.slice().reverse().map(i=>`<tr><td class="nw ${i.venc&&!ev?"bad b":""}">${fdate(i.r.data)}</td><td>${esc(i.r.categoria||"—")}</td><td>${esc(i.r.descricao||"—")}${i.r.recorrencia_id||i.r.recorrencia_mes?` <span class="chip c-roxo">🔁</span>`:""}</td><td class="n">${money(i.v,i.m)}</td><td class="n b">${i.ab>0.005?money(i.ab,i.m):"—"}</td><td><span class="chip ${i.venc&&!ev?"c-red":stc[i.st][0]}">${i.venc&&!ev?L("vencido","overdue","逾期"):stc[i.st][1]}</span></td></tr>`).join("")||`<tr><td colspan="6" class="empty">—</td></tr>`}</table></div>
-   <h3 style="font-family:var(--fH);margin:18px 0 8px">${ev?L("Reembolsos registrados","Registered reimbursements","已登记报销"):L("Pagamentos do Brasil registrados","Registered Brazil payments","已登记巴西付款")}</h3>
-   <div class="tw"><table><tr><th>${t("data")}</th><th class="n">${t("valor")}</th><th>${L("Observação","Note","备注")}</th><th>${t("comprovante")}</th><th>${t("autor")}</th><th></th></tr>
-   ${A.acs.slice().reverse().map(a=>`<tr><td class="nw">${fdate(a.data)}</td><td class="n b">${money(a.valor,a.moeda)}</td><td>${esc(a.observacao||"—")}</td><td>${a.comprovante_path?`<button class="lnk" data-a="arq" data-v="${esc(a.comprovante_path)}">📎 ${t("ver")}</button>`:"—"}</td><td class="mut">${esc(quem(a.criado_por))}</td><td><button class="ghost" data-x="acDel" data-v="${a.id}" data-t="${tipo}">🗑</button></td></tr>`).join("")||`<tr><td colspan="6" class="empty">—</td></tr>`}</table></div></div>`,true);
+  const pp=r=>r.pago_por==="everton"?L("Everton adiantou","Paid by Everton","Everton 垫付"):L("Recorrente (Brasil)","Recurring (Brazil)","定期（巴西）");
+  const sec=m=>{ const it=A.itens.filter(i=>i.m===m).reverse(), ac=A.acs.filter(a=>a.moeda===m).reverse(), R=A.res[m];
+    return `<h3 style="font-family:var(--fH);margin:16px 0 8px">${nomeMoeda(m)} <span class="mut" style="font-family:var(--fT);font-size:13px;font-weight:500">· ${L("devido","owed","应付")} ${money(R.dev,m)} · ${L("reembolsado","reimbursed","已报销")} ${money(R.pg,m)} · ${L("em aberto","open","未结")} <b class="${R.saldo>0.005?"bad":"ok"}">${money(Math.max(0,R.saldo),m)}</b></span></h3>
+     <div class="tw"><table><tr><th>${t("data")}</th><th>${L("Origem","Source","来源")}</th><th>${L("Categoria","Category","类别")}</th><th>${t("descricao")}</th><th class="n">${t("valor")}</th><th class="n">${L("Em aberto","Open","未结")}</th><th>${t("status")}</th></tr>
+     ${it.map(i=>`<tr><td class="nw ${i.venc?"bad b":""}">${fdate(i.r.data)}</td><td class="mut">${pp(i.r)}</td><td>${esc(i.r.categoria||"—")}</td><td>${esc(i.r.descricao||"—")}</td><td class="n">${money(i.v,m)}</td><td class="n b">${i.ab>0.005?money(i.ab,m):"—"}</td><td><span class="chip ${i.venc?"c-red":stc[i.st][0]}">${i.venc?L("vencido","overdue","逾期"):stc[i.st][1]}</span></td></tr>`).join("")||`<tr><td colspan="7" class="empty">—</td></tr>`}</table></div>
+     ${ac.length?`<div class="tw" style="margin-top:8px"><table><tr><th>${L("Reembolso em","Reimbursed on","报销日期")}</th><th class="n">${t("valor")}</th><th>${L("Observação","Note","备注")}</th><th>${t("comprovante")}</th><th>${t("autor")}</th><th></th></tr>
+     ${ac.map(a=>`<tr><td class="nw">${fdate(a.data)}</td><td class="n b ok">${money(a.valor,m)}</td><td>${esc(a.observacao||"—")}</td><td>${a.comprovante_path?`<button class="lnk" data-a="arq" data-v="${esc(a.comprovante_path)}">📎 ${t("ver")}</button>`:"—"}</td><td class="mut">${esc(quem(a.criado_por))}</td><td><button class="ghost" data-x="acDel" data-v="${a.id}" data-t="${tipo}">🗑</button></td></tr>`).join("")}</table></div>`:""}`; };
+  modal(`<div class="mh2"><h3>👤 ${L("A reembolsar ao Everton","To reimburse Everton","应报销给 Everton")}</h3><span class="sp"></span><button class="ghost" data-a="fecharModal">✕</button></div><div class="mb">
+   <div class="mut">${L("Os reembolsos abatem os lançamentos mais antigos primeiro, separados por moeda.","Reimbursements cover the oldest entries first, per currency.","报销按币种先抵扣最早的记录。")}</div>
+   ${A.ms.length?A.ms.map(sec).join(""):`<div class="empty">—</div>`}</div>`,true);
 }
 function modalAcertoNovo(tipo){
   const A=acertoCalc(tipo), ev=tipo==="reembolso_everton", m0=A.ms.find(m=>A.res[m].saldo>0.005)||"RMB";
-  modal(`<div class="mh2"><h3>${ev?L("Registrar reembolso ao Everton","Register reimbursement to Everton","登记报销"):L("Registrar pagamento do Brasil","Register Brazil payment","登记巴西付款")}</h3><span class="sp"></span><button class="ghost" data-a="fecharModal">✕</button></div><div class="mb"><form id="fAcerto" data-t="${tipo}"><div class="frm">
+  modal(`<div class="mh2"><h3>${L("Registrar reembolso ao Everton","Register reimbursement to Everton","登记报销")}</h3><span class="sp"></span><button class="ghost" data-a="fecharModal">✕</button></div><div class="mb"><form id="fAcerto" data-t="${tipo}"><div class="frm">
    <div><label>${t("data")} *</label><input type="date" name="data" value="${hoje()}" required></div>
    <div><label>${L("Moeda","Currency","币种")} *</label><select name="moeda">${Object.keys(MOEDAS).map(m=>`<option value="${m}" ${m===m0?"selected":""}>${L(...MOEDAS[m])}</option>`).join("")}</select></div>
    <div><label>${t("valor")} *</label><input name="valor" inputmode="decimal" data-fmt="2" required placeholder="${A.res[m0]?fmtIn(Math.max(0,A.res[m0].saldo),2):""}"></div>
@@ -1412,7 +1418,7 @@ function telaExtrato(conta){
   <div class="card"><div class="kpis" style="grid-template-columns:repeat(${(conta==="oficial"?4:3)+(sepTxt?1:0)},1fr);border-top:0">
    ${kp(L("Saldo RMB","RMB balance","人民币余额"),rmb(ex.saldo))}${conta==="oficial"?kp(L("USD a converter","USD to convert","待换汇美元"),usd(ex.usd),"",pend.length?pend.length+" "+L("lançamento(s) a converter","entry(ies) to convert","笔待换汇"):""):""}
    ${kp(L("Entradas no período","Inflows (period)","期间收入"),rmb(ent),"ok",usdP?"+ "+usd(usdP):"")}${kp(L("Saídas no período","Outflows (period)","期间支出"),rmb(sai),"bad",vis.filter(r=>r._s>0).length+" "+L("lançamentos","entries","笔"))}${sepTxt?kp(L("Pago pelo Brasil no período","Paid by Brazil (period)","期间巴西支付"),sepTxt,"",L("fora do saldo RMB","not in RMB balance","不计入人民币余额")):""}</div></div>
-  ${conta==="privada"?`<div class="dgrid2">${cardAcerto("reembolso_everton")}${cardAcerto("pagamento_brasil")}</div>`:""}
+  ${conta==="privada"?cardAcerto("reembolso_everton"):""}
   ${conta==="oficial"&&pend.length?`<div class="card"><div class="hd"><h3>${L("Lançamentos em USD aguardando conversão","USD entries awaiting conversion","待换汇美元记录")}</h3><span class="chip c-amarelo">${pend.length}</span></div><div class="tw"><table><tr><th>${t("data")}</th><th>${L("Tipo","Type","类型")}</th><th>${t("empresa")}</th><th class="n">${L("Valor USD","USD amount","美元金额")}</th><th>${t("descricao")}</th><th>${t("comprovante")}</th><th>${L("Lançado por","Entered by","录入人")}</th><th></th></tr>
    ${pend.map(r=>`<tr><td class="nw">${fdate(r.data)}</td><td>${r.tipo==="entrada"?L("Entrada","In","收入"):L("Saída","Out","支出")} · ${esc(r.categoria||"")}</td><td>${esc(r.empresa)}</td><td class="n b">${usd(r.valor)}</td><td>${esc(r.descricao||"")}</td><td>${r.comprovante_path?`<button class="lnk" data-a="arq" data-v="${esc(r.comprovante_path)}">📎 ${t("ver")}</button>`:"—"}</td><td class="mut">${esc(quem(r.criado_por))}</td><td style="text-align:right"><button data-x="finConv" data-v="${r.id}">${L("Informar valor em RMB","Enter RMB amount","录入人民币金额")}</button></td></tr>`).join("")}</table></div></div>`:""}
   <div class="card"><div class="toolbar">
