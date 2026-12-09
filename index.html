@@ -447,7 +447,7 @@ function pergRespondida(m,msgs,d){ return msgs.some(r=>r.parent_id===m.id&&!r.ex
 const quem = id => (S.perfis[id]||{}).usuario || "?";
 const ladoDe = id => (S.perfis[id]||{}).lado || "";
 
-const SEL_PEDIDO = "*,pedido_itens(*),pedido_pagamentos(*),pedido_mensagens(*),pedido_previsoes(*),pedido_estornos(*),recebimentos(*,recebimento_itens(*),recebimento_fotos(*))";
+const SEL_PEDIDO = "*,pedido_itens(*),pedido_pagamentos(*),pedido_mensagens(*,pedido_mensagens_lidas(*)),pedido_previsoes(*),pedido_estornos(*),recebimentos(*,recebimento_itens(*),recebimento_fotos(*))";
 async function carregarPedidos(){
   const chave="hc_cache_"+S.aba;
   try{
@@ -476,7 +476,7 @@ function calc(p){
   const auto=[]; if(qR>0 && qT>0){ auto.push(qR>=qT?"em_estoque":"recebimento_parcial"); }
   const msgs=p.pedido_mensagens||[];
   const eu=sess&&sess.user_id;
-  const pend=msgs.filter(m=>{ if(m.parent_id||m.excluida) return false; const d=destinosPerg(m,p); return d.includes(eu)&&!pergRespondida(m,msgs,d); }).length;
+  const pend=msgs.filter(m=>{ if(m.parent_id||m.excluida) return false; const d=destinosPerg(m,p); return d.includes(eu)&&!pergRespondida(m,msgs,d)&&!lidoPor(m,eu); }).length;
   const atrasado = !!(p.previsao_entrega && p.previsao_entrega < hoje() && !(qT>0 && qR>=qT));
   if(atrasado) auto.push("em_atraso");
   return {itens,rec,total,pago,pctPago:total>0?Math.min(100,pago/total*100):0,pctRec:qT>0?qR/qT*100:0,auto,pend,atrasado,completo:qT>0&&qR>=qT};
@@ -687,8 +687,8 @@ function secPagamentos(p,c){
   const comp = c.total>0 && c.pago>=c.total-0.005;
   return `<div class="card"><div class="hd"><h3>${t("pagamentos")}</h3>${comp?`<span class="chip c-verde">✓ ${t("completo")}</span>`:""}<span class="sp"></span><span class="mut">${money(c.pago,p.moeda)} / ${money(c.total,p.moeda)}</span>${(p.pedido_estornos||[]).length||S.estornoAberto===p.id?"":`<button class="sec" data-x="abrirEstorno" style="margin-left:10px">↩ ${L("Ocorreu estorno","Refund happened","发生退款")}</button>`}</div>
    <div class="bd" style="padding-bottom:6px"><div class="pcell"><div class="prog g" style="flex:1;height:8px"><i style="width:${c.pctPago}%"></i></div><span>${Math.round(c.pctPago)}%</span></div></div>
-   ${pags.length?`<div class="tw"><table><tr><th>${t("data")}</th><th class="n">%</th><th class="n">${t("valor")}</th><th>${t("conta")}</th><th>${t("comprovante")}</th><th>${t("autor")}</th><th></th></tr>
-   ${pags.map(x=>`<tr><td>${fdate(x.data)}</td><td class="n">${x.percentual!=null?r2(x.percentual)+"%":"—"}</td><td class="n b">${money(x.valor,p.moeda)}</td><td><span class="chip ${x.conta==="oficial"?"c-azul":"c-roxo"}">${t(x.conta)}</span></td><td>${x.comprovante_path?`<button class="lnk" data-a="arq" data-v="${esc(x.comprovante_path)}">📎 ${t("ver")}</button>`:"—"}</td><td class="mut">${esc(quem(x.criado_por))}</td><td><button class="ghost" data-a="delPag" data-v="${x.id}">✕</button></td></tr>`).join("")}</table></div>`:""}
+   ${pags.length?`<div class="tw"><table><tr><th>${t("data")}</th><th class="n">%</th><th class="n">${t("valor")}</th><th>${t("conta")}</th><th>${t("comprovante")}</th><th>${L("Pago por","Paid by","付款人")}</th><th></th></tr>
+   ${pags.map(x=>`<tr><td>${fdate(x.data)}</td><td class="n">${x.percentual!=null?r2(x.percentual)+"%":"—"}</td><td class="n b">${money(x.valor,p.moeda)}</td><td><span class="chip ${x.conta==="oficial"?"c-azul":"c-roxo"}">${t(x.conta)}</span></td><td>${x.comprovante_path?`<button class="lnk" data-a="arq" data-v="${esc(x.comprovante_path)}">📎 ${t("ver")}</button>`:"—"}</td><td>${x.conta==="privada"?`<select data-x="pagPP" data-v="${x.id}" style="width:auto;padding:4px 8px">${x.pago_por?"":`<option value="">—</option>`}${Object.keys(PAGO_POR).map(k=>`<option value="${k}" ${x.pago_por===k?"selected":""}>${k==="brasil"?"🇧🇷":"👤"} ${L(...PAGO_POR[k])}</option>`).join("")}</select>`:`<span class="mut">🏦 ${L("Conta Oficial","Official account","公账")}</span>`}</td><td><button class="ghost" data-a="delPag" data-v="${x.id}">✕</button></td></tr>`).join("")}</table></div>`:""}
    ${comp?"":`<div class="bd"><form id="fPag"><div class="frm"><div><label>${t("data")}</label><input type="date" name="data" value="${hoje()}" required></div>
    <div><label>%</label><input name="pct" inputmode="decimal" data-fmt="2" data-total="${c.total}"></div><div><label>${t("valor")} (${p.moeda})</label><input name="valor" inputmode="decimal" data-fmt="2" required data-total="${c.total}"></div>
    <div><label>${t("conta")}</label><select name="conta"><option value="oficial">${t("oficial")}</option><option value="privada">${t("privada")}</option></select></div>
@@ -723,12 +723,15 @@ function secRecebimento(p,c){
 function textoMsg(s){
   return esc(s).replace(/(^|[^\w])@([\w.\-]+)/g,(m,a,u)=>{ const ok=Object.values(S.perfis).some(p=>p.usuario.toLowerCase()===u.toLowerCase()); return ok?`${a}<span class="mention">@${u}</span>`:m; });
 }
+const lidoPor=(m,u)=>!m.urgente&&(m.pedido_mensagens_lidas||[]).some(l=>l.usuario_id===u);
 function linhaMsg(m,rep){
   const lado=m.lado||ladoDe(m.autor), meu=m.autor===sess.user_id;
+  const lidas=(m.pedido_mensagens_lidas||[]), marc=m.urgente||m.excluida?[]:marcadosEm(m.texto,m.autor), podeLer=marc.includes(sess.user_id)&&!lidoPor(m,sess.user_id);
+  const ext=(lidas.length||podeLer)?`<div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center;margin-top:6px">${lidas.map(l=>`<span class="chip c-verde">✓ ${L("Lido por","Read by","已读：")} ${esc(quem(l.usuario_id))} · ${fdt(l.lido_em)}</span>`).join("")}${podeLer?`<button class="sec" style="padding:3px 10px;font-size:12px" data-a="msgLido" data-v="${m.id}">✓ ${L("Marcar como lido","Mark as read","标记为已读")}</button>`:""}</div>`:"";
   return `<div class="m ${rep?"rep":""}" id="msg-${m.id}"><span class="av ${lado}">${ini(quem(m.autor))}</span><div style="flex:1;min-width:0">
     <div class="mh"><b>${esc(quem(m.autor))}</b>${lado?`<span class="side-b ${lado}">${lado==="china"?"China":"Brasil"}</span>`:""}<span class="mut">${fdt(m.criado_em)}</span><span class="sp"></span>
     ${meu&&!m.excluida?`<button class="ghost" data-a="delMsg" data-v="${m.id}" title="${t("excluir")}">🗑</button>`:""}</div>
-    <div class="tx ${m.excluida?"del":""}">${m.excluida?t("msgExcluida"):textoMsg(m.texto)}</div></div></div>`;
+    <div class="tx ${m.excluida?"del":""}">${m.excluida?t("msgExcluida"):textoMsg(m.texto)}</div>${ext}</div></div>`;
 }
 function secConversa(p){
   const msgs=(p.pedido_mensagens||[]).slice().sort((a,b)=>a.id-b.id);
@@ -1168,7 +1171,7 @@ function telaContainers(){
    ${linhasConts(l)||`<tr><td colspan="11" class="empty">${L("Nenhum contêiner carregado","No loaded containers","暂无已装柜货柜")}</td></tr>`}</table></div>
    <div class="mut" style="padding:10px 14px">${l.length} ${L("carregados","loaded","已装柜")} · ${nCh} ${L("chegaram","arrived","已到港")}</div></div>`;
 }
-const GASTOS=[["local_charge","Local Charge","oficial","Exportação"],["clean_custom","Clean Custom","oficial","Exportação"],["transporte","Transporte","oficial","Transporte"],["freelancer","Freelancer","privada","Variáveis"],["comissao","Comissão Fixa","privada","Salários"]];
+const GASTOS=[["local_charge","Local Charge","oficial","Exportação"],["clean_custom","Clean Custom","oficial","Exportação"],["freelancer","Freelancer","privada","Variáveis"],["comissao","Comissão Fixa","privada","Salários"]];
 function selAgente(nome,val){ return `<select name="${nome}"><option value="">—</option>${S.agentes.map(a=>`<option ${a.nome===val?"selected":""}>${esc(a.nome)}</option>`).join("")}${val&&!S.agentes.some(a=>a.nome===val)?`<option selected>${esc(val)}</option>`:""}<option value="__novo">➕ ${L("Cadastrar novo…","Add new…","新增…")}</option></select>`; }
 function telaContainer(c){
   if(!c){ S.contAberto=null; return telaContainers(); }
@@ -1283,6 +1286,14 @@ const ehCambio=l=>l.moeda==="USD"&&l.conta==="oficial";   // precisa conversão 
 const ehSep=l=>l.moeda==="BRL"||(l.conta==="privada"&&(l.moeda==="USD"||(l.tipo==="saida"&&l.pago_por==="brasil")));   // fora do saldo RMB
 const PAGO_POR={brasil:["Brasil","Brazil","巴西"],everton:["Everton (reembolsar)","Everton (reimburse)","Everton（报销）"]};
 const selPagoPor=v=>`<select name="pago_por"><option value="">—</option>${Object.keys(PAGO_POR).map(k=>`<option value="${k}" ${v===k?"selected":""}>${L(...PAGO_POR[k])}</option>`).join("")}</select>`;
+const pagoPorTxt=r=>r.tipo!=="saida"?"—":r.conta==="oficial"?"🏦 "+L("Conta Oficial","Official account","公账"):r.pago_por==="brasil"?"🇧🇷 Brasil":r.pago_por==="everton"?"👤 Everton":"—";
+function tagSituacao(r,AC){ if(r.conta!=="privada"||r.tipo!=="saida") return "";
+  const i=AC&&AC.get(r.id);
+  if(i){ if(i.st==="coberto") return `<span class="chip c-verde">✓ ${L("pago","paid","已付")}</span>`;
+    if(i.st==="parcial") return `<span class="chip c-amarelo">◐ ${L("parcial","partial","部分")} · ${L("falta","missing","差")} ${money(i.ab,i.m)}</span>`;
+    return `<span class="chip ${i.venc?"c-red":"c-amarelo"}">⏳ ${L("pendente","pending","待付")}</span>`; }
+  if(r.pago_por==="brasil") return `<span class="chip c-verde">✓ ${L("pago","paid","已付")}</span>`;
+  return ""; }
 const tagPagoPor=r=>r.pago_por==="everton"?`<span class="chip c-azul">👤 ${L("Everton (reembolsar)","Everton (reimburse)","Everton（报销）")}</span>`:"";
 function acertoCalc(tipo){
   // um controle só: tudo que o Brasil precisa reembolsar ao Everton (despesas pagas por ele + recorrentes pagas pelo Brasil)
@@ -1410,17 +1421,18 @@ function telaExtrato(conta){
   const vis=ex.rows.filter(r=>(!F.tipo||r.tipo===F.tipo)&&(!F.cat||r.categoria===F.cat)&&(!F.emp||r.empresa===F.emp)&&(!F.de||r._d>=F.de)&&(!F.ate||r._d<=F.ate)&&(!b||[r.descricao,r.fabrica,r.categoria].join(" ").toLowerCase().includes(b)));
   const ent=vis.reduce((s,r)=>s+r._e,0), sai=vis.reduce((s,r)=>s+r._s,0), usdP=vis.reduce((s,r)=>s+r._usd,0);
   const pend=ex.rows.filter(r=>r._pend);
+  const AC=new Map(conta==="privada"?acertoCalc("reembolso_everton").itens.map(i=>[i.r.id,i]):[]);
   const sepV=vis.filter(r=>r._sep&&r.tipo==="saida"), sepTot=m=>sepV.filter(r=>r.moeda===m).reduce((a,r)=>a+num(r.valor),0);
   const sepTxt=[["RMB",sepTot("RMB")],["BRL",sepTot("BRL")],["USD",sepTot("USD")]].filter(x=>x[1]).map(x=>money(x[1],x[0])).join(" · ");
   const allCats=[...new Set(S.cats.filter(c=>c.conta===conta).map(c=>c.nome).concat(ex.rows.map(r=>r.categoria)).filter(Boolean))];
   const kp=(l,v,c,s)=>`<div class="kpi"><div class="l">${l}</div><div class="v ${c||""}">${v}</div><div class="mut">${s||""}</div></div>`;
   return `${S.fin.offline?`<div class="banner">${t("offline")}</div>`:""}
-  <div class="card"><div class="kpis" style="grid-template-columns:repeat(${(conta==="oficial"?4:3)+(sepTxt?1:0)},1fr);border-top:0">
+  <div class="card"><div class="kpis" style="grid-template-columns:repeat(${conta==="oficial"?4:3},1fr);border-top:0">
    ${kp(L("Saldo RMB","RMB balance","人民币余额"),rmb(ex.saldo))}${conta==="oficial"?kp(L("USD a converter","USD to convert","待换汇美元"),usd(ex.usd),"",pend.length?pend.length+" "+L("lançamento(s) a converter","entry(ies) to convert","笔待换汇"):""):""}
-   ${kp(L("Entradas no período","Inflows (period)","期间收入"),rmb(ent),"ok",usdP?"+ "+usd(usdP):"")}${kp(L("Saídas no período","Outflows (period)","期间支出"),rmb(sai),"bad",vis.filter(r=>r._s>0).length+" "+L("lançamentos","entries","笔"))}${sepTxt?kp(L("Pago pelo Brasil no período","Paid by Brazil (period)","期间巴西支付"),sepTxt,"",L("fora do saldo RMB","not in RMB balance","不计入人民币余额")):""}</div></div>
+   ${kp(L("Entradas no período","Inflows (period)","期间收入"),rmb(ent),"ok",usdP?"+ "+usd(usdP):"")}${kp(L("Saídas no período","Outflows (period)","期间支出"),rmb(sai),"bad",vis.filter(r=>r._s>0).length+" "+L("lançamentos","entries","笔"))}</div></div>
   ${conta==="privada"?cardAcerto("reembolso_everton"):""}
-  ${conta==="oficial"&&pend.length?`<div class="card"><div class="hd"><h3>${L("Lançamentos em USD aguardando conversão","USD entries awaiting conversion","待换汇美元记录")}</h3><span class="chip c-amarelo">${pend.length}</span></div><div class="tw"><table><tr><th>${t("data")}</th><th>${L("Tipo","Type","类型")}</th><th>${t("empresa")}</th><th class="n">${L("Valor USD","USD amount","美元金额")}</th><th>${t("descricao")}</th><th>${t("comprovante")}</th><th>${L("Lançado por","Entered by","录入人")}</th><th></th></tr>
-   ${pend.map(r=>`<tr><td class="nw">${fdate(r.data)}</td><td>${r.tipo==="entrada"?L("Entrada","In","收入"):L("Saída","Out","支出")} · ${esc(r.categoria||"")}</td><td>${esc(r.empresa)}</td><td class="n b">${usd(r.valor)}</td><td>${esc(r.descricao||"")}</td><td>${r.comprovante_path?`<button class="lnk" data-a="arq" data-v="${esc(r.comprovante_path)}">📎 ${t("ver")}</button>`:"—"}</td><td class="mut">${esc(quem(r.criado_por))}</td><td style="text-align:right"><button data-x="finConv" data-v="${r.id}">${L("Informar valor em RMB","Enter RMB amount","录入人民币金额")}</button></td></tr>`).join("")}</table></div></div>`:""}
+  ${conta==="oficial"&&pend.length?`<div class="card"><div class="hd"><h3>${L("Lançamentos em USD aguardando conversão","USD entries awaiting conversion","待换汇美元记录")}</h3><span class="chip c-amarelo">${pend.length}</span></div><div class="tw"><table><tr><th>${t("data")}</th><th>${L("Tipo","Type","类型")}</th><th>${t("empresa")}</th><th class="n">${L("Valor USD","USD amount","美元金额")}</th><th>${t("descricao")}</th><th>${t("comprovante")}</th><th>${L("Pago por","Paid by","付款人")}</th><th></th></tr>
+   ${pend.map(r=>`<tr><td class="nw">${fdate(r.data)}</td><td>${r.tipo==="entrada"?L("Entrada","In","收入"):L("Saída","Out","支出")} · ${esc(r.categoria||"")}</td><td>${esc(r.empresa)}</td><td class="n b">${usd(r.valor)}</td><td>${esc(r.descricao||"")}</td><td>${r.comprovante_path?`<button class="lnk" data-a="arq" data-v="${esc(r.comprovante_path)}">📎 ${t("ver")}</button>`:"—"}</td><td class="nw">${pagoPorTxt(r)}</td><td style="text-align:right"><button data-x="finConv" data-v="${r.id}">${L("Informar valor em RMB","Enter RMB amount","录入人民币金额")}</button></td></tr>`).join("")}</table></div></div>`:""}
   <div class="card"><div class="toolbar">
    <div class="f" style="flex:1 1 220px"><label>&nbsp;</label><input data-x="ff" data-k="busca" placeholder="🔍 ${L("Buscar descrição, pedido, fábrica…","Search description, order, factory…","搜索说明、订单、工厂…")}" value="${esc(F.busca)}"></div>
    <div class="f"><label>${L("Tipo","Type","类型")}</label><select data-x="ff" data-k="tipo"><option value="">${L("Entradas e saídas","All","全部")}</option><option value="entrada" ${F.tipo==="entrada"?"selected":""}>${L("Entradas","Inflows","收入")}</option><option value="saida" ${F.tipo==="saida"?"selected":""}>${L("Saídas","Outflows","支出")}</option></select></div>
@@ -1429,13 +1441,13 @@ function telaExtrato(conta){
    <div class="f"><label>${t("de")}</label><input type="date" data-x="ff" data-k="de" value="${F.de}"></div><div class="f"><label>${t("para")}</label><input type="date" data-x="ff" data-k="ate" value="${F.ate}"></div>
    <span class="sp"></span><div class="f"><label>&nbsp;</label><div style="display:flex;gap:8px;flex-wrap:wrap"><button class="sec" data-x="finRec">🔁 ${L("Recorrências","Recurring","定期支出")}</button><button class="sec" data-x="finCats">⚙ ${L("Categorias","Categories","类别")}</button><button class="sec" data-x="finCsv">⬇ ${L("Exportar","Export","导出")}</button><button data-x="finNovo">+ ${L("Novo lançamento","New entry","新增记录")}</button></div></div></div></div>
   <div class="card"><div class="hd"><h3>${L("Extrato","Statement","流水")}</h3><span class="sp"></span><span class="mut">${L("Saldo em RMB após cada lançamento","RMB balance after each entry","每笔后人民币余额")}</span></div><div class="tw"><table>
-   <tr><th>${t("data")}</th><th>${L("Categoria","Category","类别")}</th><th>${t("descricao")}</th><th>${t("empresa")}</th><th class="n">${L("Entrada","In","收入")}</th><th class="n">${L("Saída","Out","支出")}</th><th class="n">${t("saldo")}</th><th>${t("comprovante")}</th><th>${t("autor")}</th><th></th></tr>
+   <tr><th>${t("data")}</th><th>${L("Categoria","Category","类别")}</th><th>${t("descricao")}</th><th>${t("empresa")}</th><th class="n">${L("Entrada","In","收入")}</th><th class="n">${L("Saída","Out","支出")}</th><th class="n">${t("saldo")}</th><th>${t("comprovante")}</th><th>${L("Pago por","Paid by","付款人")}</th><th></th></tr>
    ${vis.slice().reverse().map(r=>{ const cv=ehCambio(r);
-     const desc=cv?(r._pend?`${esc(r.descricao||r.categoria||"")} · <span class="chip c-amarelo">${L("aguardando conversão","awaiting conversion","待换汇")}</span>`:`${esc(r.descricao||r.categoria||"")} — ${usd(r.valor)} → ${rmb(r.convertido_rmb)} <span class="mut">(${L("taxa","rate","汇率")} ${fnum(num(r.convertido_rmb)/num(r.valor),4)})</span>`):esc(r.descricao||"")+(r._sep?" "+tagBrasil():"")+(r.conta==="privada"&&r.tipo==="saida"?" "+tagPagoPor(r):"");
+     const desc=cv?(r._pend?`${esc(r.descricao||r.categoria||"")} · <span class="chip c-amarelo">${L("aguardando conversão","awaiting conversion","待换汇")}</span>`:`${esc(r.descricao||r.categoria||"")} — ${usd(r.valor)} → ${rmb(r.convertido_rmb)} <span class="mut">(${L("taxa","rate","汇率")} ${fnum(num(r.convertido_rmb)/num(r.valor),4)})</span>`):esc(r.descricao||"")+(r._sep&&r.conta!=="privada"?" "+tagBrasil():"")+(r.conta==="privada"?" "+tagSituacao(r,AC):"");
      const vOrig=r._sep||r._pend?money(r.valor,r.moeda):"";
      return `<tr><td class="nw">${fdate(r._d)}</td><td><span class="chip ${CORCAT(r.categoria||"")}">${esc(r.categoria||"—")}</span></td><td>${desc}${r.auto?` <span class="mut">(${L("automático","automatic","自动")})</span>`:""}${r.recorrencia_id||r.recorrencia_mes?` <span class="chip c-roxo">🔁 ${L("recorrente","recurring","定期")}</span>`:""}</td><td>${r.empresa==="GERAL"?L("Geral","General","通用"):esc(r.empresa)}</td>
       <td class="n ok">${r._e?rmb(r._e):r.tipo==="entrada"&&vOrig?`<span class="${r._sep?"mut":""}">${vOrig}</span>`:""}</td><td class="n bad">${r._s?rmb(r._s):r.tipo==="saida"&&vOrig?`<span class="${r._sep?"mut":""}">${vOrig}</span>`:""}</td><td class="n b">${rmb(r._saldo)}${cv&&r._pend?`<div class="mut">${usd(r._saldoUsd)}</div>`:""}</td>
-      <td>${r.comprovante_path?`<button class="lnk" data-a="arq" data-v="${esc(r.comprovante_path)}">📎 ${t("ver")}</button>`:"—"}</td><td class="mut">${esc(quem(r.criado_por))}</td>
+      <td>${r.comprovante_path?`<button class="lnk" data-a="arq" data-v="${esc(r.comprovante_path)}">📎 ${t("ver")}</button>`:"—"}</td><td class="nw">${pagoPorTxt(r)}</td>
       <td class="nw">${!r.auto?`<button class="ghost" data-x="finEdit" data-v="${r.id}">✎</button><button class="ghost" data-x="finDel" data-v="${r.id}">🗑</button>`:""}${cv&&!r._pend?`<button class="ghost" data-x="finConv" data-v="${r.id}" title="${L("Corrigir conversão","Fix conversion","修改换汇")}">⇄</button>`:""}</td></tr>`; }).join("")||`<tr><td colspan="10" class="empty">${L("Nenhum lançamento","No entries","暂无记录")}</td></tr>`}</table></div>
    <div class="mut" style="padding:10px 14px">${vis.length} ${L("lançamentos","entries","笔")}</div></div>`;
 }
@@ -1580,6 +1592,7 @@ document.addEventListener("change",async e=>{
   else if(x==="ccAlvo"){ ctx.itens[i].alvo=el.value; ctx.itens[i].confirmado=true; renderConfCont(ctx); }
   else if(x==="ff"){ S.ff[el.dataset.k]=el.value; render(); }
   else if(x==="cf"){ S.cf[el.dataset.k]=el.value; render(); }
+  else if(x==="pagPP"){ if(!el.value) return; try{ await api("pedido_pagamentos?id=eq."+v,{method:"PATCH",body:{pago_por:el.value}}); S.fin=null; await recarregarPedido(S.aberto); render(); toast(t("salvo")); }catch(er){ toast(traduzErro2(er.message),true); } }
   else if(x==="contStatus"){ const c0=S.conts.lista.find(y=>y.id===S.contAberto);
     if(!confirm(L(`Marcar ${c0.referencia} como ${el.value==="chegou"?"chegou":"carregado"}?`,`Mark ${c0.referencia} as ${el.value==="chegou"?"arrived":"loaded"}?`,`将 ${c0.referencia} 标记为${el.value==="chegou"?"已到港":"已装柜"}？`))){ el.value=c0.status; return; }
     try{ await api("containers?id=eq."+S.contAberto,{method:"PATCH",body:{status:el.value}}); await recarregarCont(S.contAberto); render(); toast(t("salvo")); }catch(er){ toast(traduzErro2(er.message),true); } }
@@ -1636,8 +1649,8 @@ function secEstornos(p){
   const l=(p.pedido_estornos||[]).slice().sort((a,b)=>(a.data>b.data?1:a.data<b.data?-1:a.id-b.id));
   const tot=l.reduce((s,x)=>s+num(x.valor),0);
   return `<div class="card"><div class="hd"><h3>${L("Estornos","Refunds","退款")}</h3><span class="sp"></span><span class="mut">${l.length?rmb(tot)+" · ":""}${L("entram no Financeiro (Estornos fábricas), na conta escolhida","go to Finance (Factory refunds), in the chosen account","按所选账户计入财务")}</span></div>
-   ${l.length?`<div class="tw"><table><tr><th>${t("data")}</th><th class="n">${t("valor")}</th><th>${t("conta")}</th><th>${L("Explicação","Explanation","说明")}</th><th>${t("comprovante")}</th><th>${t("autor")}</th><th></th></tr>
-   ${l.map(x=>`<tr><td class="nw">${fdate(x.data)}</td><td class="n b">${rmb(x.valor)}</td><td>${x.conta==="oficial"?t("oficial"):t("privada")}</td><td>${esc(x.explicacao)}</td><td>${x.comprovante_path?`<button class="lnk" data-a="arq" data-v="${esc(x.comprovante_path)}">📎 ${t("ver")}</button>`:"—"}</td><td class="mut">${esc(quem(x.criado_por))}</td><td><button class="ghost" data-x="delEstorno" data-v="${x.id}">✕</button></td></tr>`).join("")}</table></div>`:""}
+   ${l.length?`<div class="tw"><table><tr><th>${t("data")}</th><th class="n">${t("valor")}</th><th>${L("Entrou na conta","Received in account","入账账户")}</th><th>${L("Explicação","Explanation","说明")}</th><th>${t("comprovante")}</th><th></th></tr>
+   ${l.map(x=>`<tr><td class="nw">${fdate(x.data)}</td><td class="n b">${rmb(x.valor)}</td><td>${x.conta==="oficial"?t("oficial"):t("privada")}</td><td>${esc(x.explicacao)}</td><td>${x.comprovante_path?`<button class="lnk" data-a="arq" data-v="${esc(x.comprovante_path)}">📎 ${t("ver")}</button>`:"—"}</td><td><button class="ghost" data-x="delEstorno" data-v="${x.id}">✕</button></td></tr>`).join("")}</table></div>`:""}
    <div class="bd"><form id="fEstorno"><div class="frm" style="grid-template-columns:repeat(auto-fit,minmax(170px,1fr))"><div><label>${t("data")}</label><input type="date" name="data" value="${hoje()}" required></div>
    <div><label>${L("Entrou na conta","Received in account","入账账户")} *</label><select name="conta" required><option value="">—</option><option value="oficial">${t("oficial")}</option><option value="privada">${t("privada")}</option></select></div>
    <div><label>${t("valor")} (RMB) *</label><input name="valor" inputmode="decimal" data-fmt="2" required></div><div><label>${L("Explicação","Explanation","说明")} *</label><input name="exp" required></div>
@@ -1721,15 +1734,15 @@ function modalFechDetSep(conta,m,tipo,cat,mes){
   const l=(S.fin.rows||[]).filter(x=>x.conta===conta&&ehSep(x)&&x.moeda===m&&x.tipo===tipo&&(x.categoria||"—")===cat&&String(x.data).slice(0,7)===mes);
   const tot=l.reduce((s,x)=>s+num(x.valor),0);
   modal(`<div class="mh2"><h3>${esc(cat)} · ${nomeMes(mes)} · ${L("pago pelo Brasil","paid by Brazil","巴西支付")}</h3><span class="sp"></span><b>${money(tot,m)}</b><button class="ghost" data-a="fecharModal">✕</button></div><div class="mb"><div class="tw"><table>
-   <tr><th>${t("data")}</th><th>${t("descricao")}</th><th>${t("empresa")}</th><th class="n">${t("valor")}</th><th>${t("comprovante")}</th><th>${t("autor")}</th></tr>
-   ${l.map(r=>`<tr><td class="nw">${fdate(r.data)}</td><td>${esc(r.descricao||"—")}${r.recorrencia_id||r.recorrencia_mes?` <span class="chip c-roxo">🔁 ${L("recorrente","recurring","定期")}</span>`:""}</td><td>${r.empresa==="GERAL"?L("Geral","General","通用"):esc(r.empresa)}</td><td class="n b">${money(r.valor,m)}</td><td>${r.comprovante_path?`<button class="lnk" data-a="arq" data-v="${esc(r.comprovante_path)}">📎 ${t("ver")}</button>`:"—"}</td><td class="mut">${esc(quem(r.criado_por))}</td></tr>`).join("")}</table></div></div>`,true);
+   <tr><th>${t("data")}</th><th>${t("descricao")}</th><th>${t("empresa")}</th><th class="n">${t("valor")}</th><th>${t("comprovante")}</th><th>${L("Pago por","Paid by","付款人")}</th></tr>
+   ${l.map(r=>`<tr><td class="nw">${fdate(r.data)}</td><td>${esc(r.descricao||"—")}${r.recorrencia_id||r.recorrencia_mes?` <span class="chip c-roxo">🔁 ${L("recorrente","recurring","定期")}</span>`:""}</td><td>${r.empresa==="GERAL"?L("Geral","General","通用"):esc(r.empresa)}</td><td class="n b">${money(r.valor,m)}</td><td>${r.comprovante_path?`<button class="lnk" data-a="arq" data-v="${esc(r.comprovante_path)}">📎 ${t("ver")}</button>`:"—"}</td><td class="nw">${pagoPorTxt(r)}</td></tr>`).join("")}</table></div></div>`,true);
 }
 function modalFechDet(conta,tipo,cat,mes){
   const l=linhasFech(conta).filter(x=>x.tipo===tipo&&x.cat===cat&&x.mes===mes);
   const tot=l.reduce((s,x)=>s+x.rmb,0);
   modal(`<div class="mh2"><h3>${esc(cat)} · ${nomeMes(mes)}</h3><span class="sp"></span><b>${rmb(tot)}</b><button class="ghost" data-a="fecharModal">✕</button></div><div class="mb"><div class="tw"><table>
-   <tr><th>${t("data")}</th><th>${t("descricao")}</th><th>${t("empresa")}</th><th class="n">${t("valor")}</th><th>${t("comprovante")}</th><th>${t("autor")}</th></tr>
-   ${l.map(x=>{const r=x.l; return `<tr><td class="nw">${fdate(r.data)}</td><td>${esc(r.descricao||"—")}${ehCambio(r)?`<div class="mut">${usd(r.valor)}${r.convertido_rmb!=null?` → ${rmb(r.convertido_rmb)} (${fdate(r.convertido_em)})`:` · ${L("aguardando conversão","awaiting conversion","待换汇")}`}</div>`:""}${r.auto?` <span class="mut">(${L("automático","automatic","自动")})</span>`:""}${r.recorrencia_id||r.recorrencia_mes?` <span class="chip c-roxo">🔁 ${L("recorrente","recurring","定期")}</span>`:""}</td><td>${r.empresa==="GERAL"?L("Geral","General","通用"):esc(r.empresa)}</td><td class="n b">${ehCambio(r)&&r.convertido_rmb==null?usd(r.valor):rmb(x.rmb)}</td><td>${r.comprovante_path?`<button class="lnk" data-a="arq" data-v="${esc(r.comprovante_path)}">📎 ${t("ver")}</button>`:"—"}</td><td class="mut">${esc(quem(r.criado_por))}</td></tr>`;}).join("")}</table></div></div>`,true);
+   <tr><th>${t("data")}</th><th>${t("descricao")}</th><th>${t("empresa")}</th><th class="n">${t("valor")}</th><th>${t("comprovante")}</th><th>${L("Pago por","Paid by","付款人")}</th></tr>
+   ${l.map(x=>{const r=x.l; return `<tr><td class="nw">${fdate(r.data)}</td><td>${esc(r.descricao||"—")}${ehCambio(r)?`<div class="mut">${usd(r.valor)}${r.convertido_rmb!=null?` → ${rmb(r.convertido_rmb)} (${fdate(r.convertido_em)})`:` · ${L("aguardando conversão","awaiting conversion","待换汇")}`}</div>`:""}${r.auto?` <span class="mut">(${L("automático","automatic","自动")})</span>`:""}${r.recorrencia_id||r.recorrencia_mes?` <span class="chip c-roxo">🔁 ${L("recorrente","recurring","定期")}</span>`:""}</td><td>${r.empresa==="GERAL"?L("Geral","General","通用"):esc(r.empresa)}</td><td class="n b">${ehCambio(r)&&r.convertido_rmb==null?usd(r.valor):rmb(x.rmb)}</td><td>${r.comprovante_path?`<button class="lnk" data-a="arq" data-v="${esc(r.comprovante_path)}">📎 ${t("ver")}</button>`:"—"}</td><td class="nw">${pagoPorTxt(r)}</td></tr>`;}).join("")}</table></div></div>`,true);
 }
 
 // ================== DASHBOARD ==================
@@ -1737,7 +1750,7 @@ S.dashPer="ano"; S.dash=null;
 async function carregarDash(){
   try{
     const [peds,conts,prods,cont]=await Promise.all([
-      api("pedidos?select="+encodeURIComponent("id,empresa,nome_pedido,fabrica,data_pedido,previsao_entrega,status,pedido_itens(id,quantidade,preco_unit),pedido_pagamentos(valor),pedido_mensagens(id,parent_id,excluida),recebimentos(recebimento_itens(item_id,quantidade))")),
+      api("pedidos?select="+encodeURIComponent("id,empresa,nome_pedido,fabrica,data_pedido,previsao_entrega,status,pedido_itens(id,quantidade,preco_unit),pedido_pagamentos(valor),pedido_mensagens(id,parent_id,excluida,texto,autor,urgente,pedido_mensagens_lidas(usuario_id)),recebimentos(recebimento_itens(item_id,quantidade))")),
       api("containers?select=id,empresa,referencia,status,data_carregamento,eta,bl,valor_rmb,local_charge,clean_custom,freelancer,comissao"),
       api("estoque_produtos?select=empresa,qtd,qtd_caixa,cx_l,cx_w,cx_h&qtd=gt.0"),
       api("estoque_contagens?select=empresa,data_contagem&order=data_contagem.desc&limit=20")]);
@@ -1887,6 +1900,7 @@ document.addEventListener("click",async e=>{
   else if(a==="rmItem"){ const tr=el.closest("tr"); if(!tr.dataset.id){ tr.remove(); return; }
     if(!confirm(L("Excluir este item?","Delete this item?","删除此产品？"))) return;
     await ocupado(null,async()=>{ await api("pedido_itens?id=eq."+tr.dataset.id,{method:"DELETE"}); await recarregarPedido(S.aberto); render(); toast(t("salvo")); }); }
+  else if(a==="msgLido"){ await ocupado(el,async()=>{ await api("pedido_mensagens_lidas",{method:"POST",body:{mensagem_id:Number(v)}}); await recarregarPedido(S.aberto); render(); }); }
   else if(a==="cobrar"){ await ocupado(el,async()=>{ await rpc("cobrar_atraso",{p_pedido:S.aberto}); await recarregarPedido(S.aberto); render(); const c=$("#secConversa"); if(c) c.scrollIntoView({behavior:"smooth"}); toast(L("Cobrança enviada ao everton","Request sent to everton","已向 everton 发送催问")); }); }
   else if(a==="tgStatus"){ const p=pedidoAberto(); let st=(p.status||[]).slice(); st=st.includes(v)?st.filter(s=>s!==v):st.concat(v);
     await ocupado(null,async()=>{ await api("pedidos?id=eq."+p.id,{method:"PATCH",body:{status:st}}); await recarregarPedido(p.id); render(); }); }
