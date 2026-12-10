@@ -981,6 +981,8 @@ function msMeses(k,datas){ const sel=msArr(k); const ms=[...new Set(datas.filter
   const txt=sel.length?sel.slice().sort().map(curto).join(", "):L("Todos","All","全部");
   return `<div class="ms"><button type="button" class="msb" data-x="msTog" data-k="${k}"><span>${txt}</span><span class="ar">▾</span></button>${S.msOpen===k?`<div class="msp">${ms.length?ms.map(m=>`<label><input type="checkbox" data-x="msChk" data-k="${k}" value="${m}" ${sel.includes(m)?"checked":""}>${nomeMesF(m)}</label>`).join(""):`<div class="mut" style="padding:8px">${L("Sem meses","No months","无月份")}</div>`}${sel.length?`<div style="border-top:1px solid var(--ln2);margin-top:4px;padding:6px 8px 2px"><button type="button" class="lnk" data-x="msLimpar" data-k="${k}">✕ ${L("Desmarcar todos","Clear all","全部取消")}</button></div>`:""}</div>`:""}</div>`; }
 document.addEventListener("click",e=>{ if(S.msOpen&&!e.target.closest(".ms")){ S.msOpen=null; render(); } });
+document.addEventListener("click",e=>{ const m=document.getElementById("stMenu"); if(m&&!e.target.closest("#stMenu")&&!e.target.closest('[data-x="contTrocaSt"]')) m.remove(); },true);
+addEventListener("scroll",()=>{ const m=document.getElementById("stMenu"); if(m) m.remove(); },true);
 function selMes(datas,de,ate,attrs){ const ms=[...new Set(datas.filter(Boolean).map(d=>String(d).slice(0,7)))].sort().reverse(); const sel=mesDe(de,ate);
   if(sel&&!ms.includes(sel)) ms.unshift(sel);
   return `<select ${attrs}><option value="">—</option>${ms.map(m=>`<option value="${m}" ${m===sel?"selected":""}>${nomeMesF(m)}</option>`).join("")}</select>`; }
@@ -1570,9 +1572,16 @@ document.addEventListener("click",async e=>{
   else if(x==="msTog"){ S.msOpen=S.msOpen===el.dataset.k?null:el.dataset.k; render(); }
   else if(x==="msChk"){ const a=msArr(el.dataset.k), m=el.value, j=a.indexOf(m); if(el.checked&&j<0) a.push(m); if(!el.checked&&j>=0) a.splice(j,1); render(); }
   else if(x==="msLimpar"){ msArr(el.dataset.k).splice(0); render(); }
-  else if(x==="contTrocaSt"){ const c=S.conts.lista.find(y=>y.id===Number(v)); if(!c) return; const novo=c.status==="chegou"?"carregado":"chegou"; const noModal=!!el.closest(".modal");
-    if(!confirm(L(`Marcar ${c.referencia} como ${novo==="chegou"?"chegou":"carregado"}?`,`Mark ${c.referencia} as ${novo==="chegou"?"arrived":"loaded"}?`,`将 ${c.referencia} 标记为${novo==="chegou"?"已到港":"已装柜"}？`))) return;
-    try{ await api("containers?id=eq."+c.id,{method:"PATCH",body:{status:novo}}); await recarregarCont(c.id); if(noModal){ el.closest(".modal").remove(); render(); modalChegaram(); } else render(); toast(t("salvo")); }catch(er){ toast(traduzErro2(er.message),true); } }
+  else if(x==="contTrocaSt"){ const c=S.conts.lista.find(y=>y.id===Number(v)); if(!c) return; const ja=document.getElementById("stMenu"); if(ja){ const mesmo=ja.dataset.id===String(c.id); ja.remove(); if(mesmo) return; }
+    const r=el.getBoundingClientRect(), m=document.createElement("div"); m.id="stMenu"; m.dataset.id=c.id; m.dataset.modal=el.closest(".modal")?"1":"";
+    m.style.cssText=`position:fixed;z-index:1000;top:${r.bottom+4}px;left:${r.left}px;background:#fff;border:1px solid #d5dae4;border-radius:10px;box-shadow:0 10px 30px rgba(0,0,0,.15);padding:6px;min-width:150px`;
+    m.innerHTML=Object.keys(ST_C).map(st=>`<div data-x="contStOp" data-v="${c.id}" data-s="${st}" style="display:flex;align-items:center;gap:8px;padding:7px 8px;border-radius:7px;cursor:pointer" onmouseover="this.style.background='#f3f5f8'" onmouseout="this.style.background=''"><span style="width:14px;color:var(--pri);font-weight:700">${c.status===st?"✓":""}</span>${chipC(st)}</div>`).join("");
+    document.body.appendChild(m); }
+  else if(x==="contStOp"){ const menu=document.getElementById("stMenu"); const noModal=!!(menu&&menu.dataset.modal); if(menu) menu.remove();
+    const c=S.conts.lista.find(y=>y.id===Number(v)); if(!c) return; const novo=el.dataset.s; if(novo===c.status) return;
+    const nm=st=>L(...ST_C[st].slice(0,3));
+    if(!confirm(L(`Tem certeza que quer mudar o ${c.referencia} de ${nm(c.status)} para ${nm(novo)}?`,`Are you sure you want to change ${c.referencia} from ${nm(c.status)} to ${nm(novo)}?`,`确定将 ${c.referencia} 从「${nm(c.status)}」改为「${nm(novo)}」吗？`))) return;
+    try{ await api("containers?id=eq."+c.id,{method:"PATCH",body:{status:novo}}); await recarregarCont(c.id); if(noModal){ document.querySelectorAll(".modal").forEach(m=>m.remove()); render(); modalChegaram(); } else render(); toast(t("salvo")); }catch(er){ toast(traduzErro2(er.message),true); } }
   else if(x==="cfLimpar"){ const o=S.cf.ord; S.cf=CF0(); S.cf.ord=o; render(); }
   else if(x==="contVoltar"){ if(S.voltarFin){ voltarFin(); return; } S.contAberto=null; render(); }
   else if(x==="ccConf"){ const c=ctxE(); c.itens[i].confirmado=true; renderConfCont(c); }
